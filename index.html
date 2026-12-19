@@ -119,6 +119,8 @@
     .batch-count { color: var(--muted); font-size: 13px; }
     .batch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .batch-actions .button { min-height: 36px; padding: 7px 11px; font-size: 13px; }
+    .selection-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+    .selection-row input { accent-color: var(--brand); }
 
     .items { display: grid; gap: 10px; margin-top: 12px; }
     .empty-state {
@@ -131,7 +133,7 @@
     }
     .product-row {
       display: grid;
-      grid-template-columns: 58px minmax(0, 1fr) auto;
+      grid-template-columns: 22px 58px minmax(0, 1fr) auto;
       align-items: center;
       gap: 12px;
       min-width: 0;
@@ -139,6 +141,7 @@
       border: 1px solid var(--line);
       border-radius: 11px;
     }
+    .product-select { width: 16px; height: 16px; accent-color: var(--brand); }
     .thumb, .preview {
       background-color: #fff;
       background-image: linear-gradient(45deg, #edf0f5 25%, transparent 25%), linear-gradient(-45deg, #edf0f5 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #edf0f5 75%), linear-gradient(-45deg, transparent 75%, #edf0f5 75%);
@@ -158,6 +161,28 @@
     .product-status { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
     .product-status.done { color: var(--success); }
     .product-status.error { color: var(--danger); }
+    .variant-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .variant-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border: 1px solid #dfe3fb;
+      border-radius: 6px;
+      background: #f4f5ff;
+      color: #3845a8;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .variant-remove {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .variant-remove:disabled { cursor: not-allowed; opacity: .4; }
     .remove-button {
       width: 32px;
       height: 32px;
@@ -182,28 +207,13 @@
       color: var(--ink);
     }
     .field input[type="range"] { width: 100%; accent-color: var(--brand); }
+    .field .button { width: 100%; margin-top: 8px; }
     .range-label { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
     .field-help { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
     .check-row { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; }
     .check-row input { margin-top: 4px; accent-color: var(--brand); }
     .check-row strong { display: block; }
     .check-row small { display: block; margin-top: 2px; color: var(--muted); }
-    .variant-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .variant-option {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      min-height: 42px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      background: #fff;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .variant-option:has(input:checked) { border-color: #9da7f1; background: #f2f3ff; color: var(--brand-dark); }
-    .variant-option input { accent-color: var(--brand); }
-
     .privacy-note {
       display: flex;
       gap: 9px;
@@ -230,8 +240,8 @@
     @media (max-width: 480px) {
       .shell { width: min(100% - 22px, 1120px); }
       .batch-head { align-items: flex-start; flex-direction: column; }
-      .product-row { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 9px; }
-      .thumb { width: 48px; height: 48px; }
+      .product-row { grid-template-columns: 18px 42px minmax(0, 1fr) auto; gap: 8px; }
+      .thumb { width: 42px; height: 42px; }
     }
   </style>
 </head>
@@ -268,6 +278,10 @@
             <button class="button button-primary" id="process-button" type="button" disabled>Procesar lote</button>
           </div>
         </div>
+        <label class="selection-row" for="select-all">
+          <input id="select-all" type="checkbox" disabled>
+          Seleccionar todo <span id="selected-count">0 seleccionadas</span>
+        </label>
         <div class="items" id="items" aria-live="polite">
           <div class="empty-state">Tus imágenes aparecerán aquí.</div>
         </div>
@@ -277,18 +291,13 @@
 
       <aside class="card side-panel" id="settings-panel" aria-labelledby="settings-title">
         <h2 class="section-title" id="settings-title">Ajustes de salida</h2>
-        <p class="section-note">Se aplican a cada producto del lote.</p>
+        <p class="section-note">Elige variantes por imagen y ajusta la composición.</p>
 
         <div class="field">
-          <span class="field-title">Variantes por producto</span>
-          <div class="variant-options">
-            <label class="variant-option"><input class="preset-count" type="checkbox" value="2" checked> x2</label>
-            <label class="variant-option"><input class="preset-count" type="checkbox" value="3" checked> x3</label>
-            <label class="variant-option"><input class="preset-count" type="checkbox" value="4" checked> x4</label>
-          </div>
-          <label for="custom-counts" style="margin-top: 12px">Otras cantidades (opcional)</label>
-          <input id="custom-counts" type="text" inputmode="numeric" placeholder="Ejemplo: 10, 15, 20" autocomplete="off">
-          <p class="field-help">Se crea una imagen por cantidad y por foto, en un solo lote. Máximo 36 unidades por diseño.</p>
+          <label for="variant-count">Añadir variante a las imágenes seleccionadas</label>
+          <input id="variant-count" type="number" min="2" max="36" value="2">
+          <button class="button button-secondary" id="add-variant-button" type="button" disabled>Añadir variante</button>
+          <p class="field-help">Las imágenes nuevas empiezan en x2. Selecciona una o varias y añade x3, x15 u otra cantidad (máximo 36). Puedes quitar variantes en cada imagen.</p>
         </div>
         <div class="field">
           <label for="layout-select">Diseño tipo collage</label>
@@ -349,6 +358,9 @@
       const countNode = $("#batch-count");
       const processButton = $("#process-button");
       const clearButton = $("#clear-button");
+      const addVariantButton = $("#add-variant-button");
+      const selectAll = $("#select-all");
+      const selectedCountNode = $("#selected-count");
       const statusNode = $("#status-line");
       const progressNode = $("#progress");
       const progressBar = $("#progress-bar");
@@ -378,6 +390,43 @@
           staggered: "Alterna ligeramente las filas para un efecto de mosaico."
         };
         $("#layout-help").textContent = descriptions[event.target.value];
+      });
+
+      selectAll.addEventListener("change", () => {
+        products.forEach((product) => {
+          product.selected = selectAll.checked;
+        });
+        render();
+      });
+
+      addVariantButton.addEventListener("click", () => {
+        const copies = Number($("#variant-count").value);
+        const selected = products.filter((product) => product.selected);
+        if (!Number.isInteger(copies) || copies < 2 || copies > 36) {
+          statusNode.textContent = "La variante debe ser un número entero entre 2 y 36.";
+          $("#variant-count").focus();
+          return;
+        }
+        if (selected.length === 0) {
+          statusNode.textContent = "Selecciona primero las imágenes a las que quieres añadir la variante.";
+          return;
+        }
+
+        let added = 0;
+        selected.forEach((product) => {
+          if (!product.copies.includes(copies)) {
+            product.copies.push(copies);
+            product.copies.sort((a, b) => a - b);
+            product.compositions = [];
+            product.state = "waiting";
+            product.error = "";
+            added += 1;
+          }
+        });
+        statusNode.textContent = added > 0
+          ? "Se añadió x" + copies + " a " + added + " imagen(es) seleccionada(s)."
+          : "Las imágenes seleccionadas ya tienen la variante x" + copies + ".";
+        render();
       });
 
       fileInput.addEventListener("change", (event) => {
@@ -422,6 +471,8 @@
             file,
             name: file.name,
             previewUrl: URL.createObjectURL(file),
+            selected: false,
+            copies: [2],
             compositions: [],
             state: "waiting",
             error: ""
@@ -437,10 +488,16 @@
 
       function render() {
         countNode.textContent = products.length + (products.length === 1 ? " imagen" : " imágenes");
+        const selectedProducts = products.filter((product) => product.selected).length;
+        selectedCountNode.textContent = selectedProducts + " seleccionada(s)";
+        selectAll.disabled = products.length === 0 || isProcessing;
+        selectAll.checked = products.length > 0 && selectedProducts === products.length;
+        selectAll.indeterminate = selectedProducts > 0 && selectedProducts < products.length;
         clearButton.disabled = products.length === 0 || isProcessing;
         processButton.disabled = products.length === 0 || isProcessing;
+        addVariantButton.disabled = selectedProducts === 0 || isProcessing;
         fileInput.disabled = isProcessing;
-        settingsPanel.querySelectorAll("input, select").forEach((input) => {
+        settingsPanel.querySelectorAll("input, select, button").forEach((input) => {
           input.disabled = isProcessing;
         });
         processButton.textContent = isProcessing ? "Procesando…" : "Procesar lote";
@@ -457,6 +514,17 @@
         products.forEach((product) => {
           const row = document.createElement("div");
           row.className = "product-row";
+          const selection = document.createElement("input");
+          selection.className = "product-select";
+          selection.type = "checkbox";
+          selection.checked = product.selected;
+          selection.disabled = isProcessing;
+          selection.setAttribute("aria-label", "Seleccionar " + product.name);
+          selection.addEventListener("change", () => {
+            product.selected = selection.checked;
+            render();
+          });
+
           const thumb = document.createElement("div");
           thumb.className = "thumb";
           const image = document.createElement("img");
@@ -473,13 +541,42 @@
           const state = document.createElement("p");
           state.className = "product-status" + (product.state === "done" ? " done" : product.state === "error" ? " error" : "");
           state.textContent = product.state === "done"
-            ? product.compositions.length + " composición(es) listas"
+            ? product.compositions.length + " variante(s) lista(s)"
             : product.state === "processing"
-              ? "Preparando variantes…"
+              ? "Generando x" + product.copies.join(", x") + "…"
               : product.state === "error"
-                ? product.error || product.compositions.length + " lista(s); hubo errores"
+                ? product.error || product.compositions.length + " variante(s) listas; hubo errores"
                 : "Pendiente";
           info.append(name, state);
+          const tags = document.createElement("div");
+          tags.className = "variant-tags";
+          product.copies.forEach((copies) => {
+            const tag = document.createElement("span");
+            tag.className = "variant-tag";
+            const label = document.createElement("span");
+            label.textContent = "x" + copies;
+            const removeVariant = document.createElement("button");
+            removeVariant.className = "variant-remove";
+            removeVariant.type = "button";
+            removeVariant.textContent = "×";
+            removeVariant.disabled = isProcessing || product.copies.length <= 1;
+            removeVariant.title = product.copies.length <= 1
+              ? "Cada imagen debe tener al menos una variante"
+              : "Quitar variante x" + copies;
+            removeVariant.setAttribute("aria-label", removeVariant.title + " de " + product.name);
+            removeVariant.addEventListener("click", () => {
+              if (product.copies.length <= 1 || isProcessing) return;
+              product.copies = product.copies.filter((value) => value !== copies);
+              product.compositions = [];
+              product.state = "waiting";
+              product.error = "";
+              statusNode.textContent = "Se quitó la variante x" + copies + " de " + product.name + ".";
+              render();
+            });
+            tag.append(label, removeVariant);
+            tags.append(tag);
+          });
+          info.append(tags);
 
           const remove = document.createElement("button");
           remove.className = "remove-button";
@@ -495,34 +592,16 @@
               render();
             }
           });
-          row.append(thumb, info, remove);
+          row.append(selection, thumb, info, remove);
           itemsNode.append(row);
         });
       }
 
-      function getRequestedCopies() {
-        const presetCounts = Array.from(document.querySelectorAll(".preset-count:checked"))
-          .map((input) => Number(input.value));
-        const customText = $("#custom-counts").value.trim();
-        const customCounts = customText === ""
-          ? []
-          : customText.split(/[,\s;]+/).map((value) => Number(value));
-
-        if (customCounts.some((value) => !Number.isInteger(value) || value < 2 || value > 36)) {
-          throw new Error("Las cantidades extra deben ser números enteros entre 2 y 36.");
-        }
-        const counts = Array.from(new Set([...presetCounts, ...customCounts])).sort((a, b) => a - b);
-        if (counts.length === 0) throw new Error("Selecciona x2, x3, x4 o escribe una cantidad extra.");
-        return counts;
-      }
-
       async function processBatch() {
         if (isProcessing || products.length === 0) return;
-        let copiesList;
-        try {
-          copiesList = getRequestedCopies();
-        } catch (error) {
-          statusNode.textContent = error instanceof Error ? error.message : "Revisa las cantidades seleccionadas.";
+        const totalJobs = products.reduce((sum, product) => sum + product.copies.length, 0);
+        if (totalJobs === 0) {
+          statusNode.textContent = "Añade al menos una variante antes de procesar el lote.";
           return;
         }
 
@@ -534,7 +613,6 @@
           tolerance: Number(toleranceInput.value),
           layout: $("#layout-select").value
         };
-        const totalJobs = products.length * copiesList.length;
         let finishedJobs = 0;
         let failedJobs = 0;
         isProcessing = true;
@@ -544,6 +622,7 @@
 
         try {
           for (const product of products) {
+            const copiesList = product.copies.slice();
             product.state = "processing";
             product.error = "";
             product.compositions = [];

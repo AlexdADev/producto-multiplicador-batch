@@ -6,14 +6,15 @@ Aplicación web estática para preparar fotos de productos directamente en el na
 
 - Carga por lote de fotos JPG, PNG y WebP.
 - Eliminación local del fondo blanco conectado a los bordes, con tolerancia ajustable.
-- Generación de variantes x2, x3 y x4, más cantidades personalizadas de hasta 36 unidades.
+- Variantes asignadas por producto: cada foto empieza en x2 y admite cantidades adicionales independientes de hasta 36 unidades.
+- Selección individual o masiva de fotos para añadir una misma variante, por ejemplo x15 a dos productos seleccionados.
 - Diseños de cuadrícula, pirámide apilada y mosaico escalonado.
 - Ajustes de margen, separación, tamaño de las unidades y dimensiones del lienzo cuadrado.
 - Descarga de todas las composiciones en JPG dentro de un ZIP.
 
 ## Uso local
 
-Abre `index.html` en un navegador moderno, selecciona las imágenes, elige cantidades y diseño, y pulsa **Procesar lote**. El ZIP se descargará al terminar.
+Abre `index.html` en un navegador moderno y selecciona las imágenes. Cada foto empieza con x2; marca una o varias filas, escribe la cantidad que quieras y pulsa **Añadir variante** para asignarla solo a esas fotos. Elige el diseño y pulsa **Procesar lote**. El ZIP se descargará al terminar.
 
 ## Publicar en GitHub Pages
 
