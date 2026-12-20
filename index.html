@@ -1,965 +1,1138 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7fb">
-  <title>Producto listo | Procesador por lotes</title>
-  <style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1320" media="(prefers-color-scheme: dark)">
+<title>Fotos de producto | Procesador por lotes</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --surface-2: #f8f9fd;
+    --ink: #151b2c;
+    --muted: #5b667e;
+    --line: #e1e6f0;
+    --brand: #4353d9;
+    --brand-hover: #3342c0;
+    --brand-ink: #ffffff;
+    --brand-soft: #eceeff;
+    --ok: #17794d;
+    --ok-soft: #e8f5ee;
+    --err: #b42318;
+    --warn-soft: #fff4e0;
+    --warn: #8a5a00;
+    --check-a: #eef1f6;
+    --shadow: 0 6px 24px rgb(20 30 60 / 6%);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
     :root {
-      color-scheme: light;
-      --ink: #172033;
-      --muted: #647087;
-      --line: #e2e7ef;
-      --brand: #4858d6;
-      --brand-dark: #3544bb;
-      --surface: #fff;
-      --backdrop: #f5f7fb;
-      --success: #18794e;
-      --danger: #b42318;
+      --bg: #0f1320;
+      --surface: #171c2d;
+      --surface-2: #1c2236;
+      --ink: #e8ecf8;
+      --muted: #9aa6c0;
+      --line: #283049;
+      --brand: #5c6bf2;
+      --brand-hover: #7280f5;
+      --brand-soft: #232a4d;
+      --ok: #5fd39a;
+      --ok-soft: #14291f;
+      --err: #ff8a7e;
+      --warn-soft: #2e2410;
+      --warn: #f2c066;
+      --check-a: #232a3e;
+      --shadow: 0 6px 24px rgb(0 0 0 / 30%);
     }
+  }
 
-    * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    touch-action: manipulation;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .5; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .muted { color: var(--muted); }
+  .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .i { width: 20px; height: 20px; flex: none; }
 
-    body {
-      margin: 0;
-      background: var(--backdrop);
-      color: var(--ink);
-      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
+  /* ---------- Layout ---------- */
+  .wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .top h1 { margin: 0; font-size: clamp(22px, 5vw, 32px); letter-spacing: -.03em; line-height: 1.15; }
+  .top p { margin: 4px 0 0; color: var(--muted); font-size: 14px; max-width: 56ch; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; flex: none;
+    padding: 6px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok);
+    font-size: 12px; font-weight: 700;
+  }
+  .layout { display: grid; gap: 14px; }
+  .col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  @media (min-width: 980px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; }
+    .col-side { position: sticky; top: 16px; max-height: calc(100dvh - 120px); overflow: auto; padding-right: 2px; scrollbar-width: thin; }
+  }
 
-    button, input { font: inherit; }
-    button { cursor: pointer; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    min-width: 0;
+  }
+  .card h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .hint { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 
-    .shell {
-      width: min(1120px, calc(100% - 36px));
-      margin: 0 auto;
-      padding: 38px 0 64px;
-    }
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 16px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface); font-weight: 650;
+    transition: background .15s, border-color .15s, transform .1s;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-2); }
+  .btn:active:not(:disabled) { transform: scale(.98); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .btn.primary:hover:not(:disabled) { background: var(--brand-hover); }
+  .btn.small { min-height: 38px; padding: 0 12px; font-size: 14px; }
+  .icon-btn {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px;
+    background: transparent; color: var(--muted);
+  }
+  .icon-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
 
-    header { margin-bottom: 26px; }
-    .eyebrow {
-      margin: 0 0 7px;
-      color: var(--brand);
-      font-size: 12px;
-      font-weight: 750;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-    h1 { margin: 0; font-size: clamp(28px, 4vw, 38px); letter-spacing: -.04em; }
-    .intro { max-width: 700px; margin: 9px 0 0; color: var(--muted); }
+  /* ---------- Drop zone ---------- */
+  .drop {
+    display: grid; place-items: center; gap: 4px; text-align: center; cursor: pointer;
+    padding: 26px 16px; border: 2px dashed color-mix(in srgb, var(--brand) 40%, var(--line));
+    border-radius: var(--radius); background: var(--surface-2);
+    transition: background .15s, border-color .15s;
+  }
+  .drop:hover, .drop.over, .drop:focus-within { border-color: var(--brand); background: var(--brand-soft); }
+  .drop-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--brand-soft); color: var(--brand); margin-bottom: 4px; }
+  .drop-icon .i { width: 26px; height: 26px; }
+  .drop strong { font-size: 16px; }
+  .drop span { color: var(--muted); font-size: 13px; }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      box-shadow: 0 8px 26px rgb(22 33 60 / 4%);
-    }
+  /* ---------- Batch list ---------- */
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: 14px; color: var(--muted); }
+  .check input { width: 22px; height: 22px; accent-color: var(--brand); margin: 0; flex: none; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .empty { padding: 26px 14px; text-align: center; color: var(--muted); font-size: 14px; border: 1px dashed var(--line); border-radius: 12px; }
+  .row {
+    display: grid; grid-template-columns: auto 56px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    padding: 6px 2px 6px 6px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface);
+    transition: border-color .15s, background .15s;
+  }
+  .row.active { border-color: var(--brand); background: var(--brand-soft); }
+  .row .check { min-height: 44px; min-width: 30px; }
+  .thumb {
+    width: 56px; height: 56px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: block;
+    background: #fff;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .info { min-width: 0; }
+  .name { margin: 0; font-size: 14px; font-weight: 650; }
+  .name button { all: unset; cursor: pointer; display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 9px; min-height: 28px;
+    border-radius: 999px; background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+    color: var(--brand); font-size: 12px; font-weight: 750;
+  }
+  .row.active .tag { background: var(--surface); }
+  .tag button { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; color: inherit; padding: 0; }
+  .tag button .i { width: 14px; height: 14px; }
+  .tag button:disabled { opacity: .3; }
+  @media (pointer: coarse) { .tag button { width: 30px; height: 30px; } .tag { min-height: 32px; } }
 
-    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; }
-    .main-panel { min-width: 0; padding: 22px; }
-    .side-panel { align-self: start; padding: 22px; }
-    .section-title { margin: 0 0 4px; font-size: 16px; }
-    .section-note { margin: 0; color: var(--muted); font-size: 13px; }
+  /* ---------- Chips ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    min-height: 42px; min-width: 52px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line);
+    background: var(--surface); font-weight: 700; font-size: 15px; transition: background .12s, border-color .12s;
+  }
+  .chip[data-state="partial"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); border-style: dashed; }
+  .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .chip.small { min-height: 36px; min-width: 44px; font-size: 14px; padding: 0 12px; }
+  .inline-add { display: flex; gap: 8px; margin-top: 10px; }
+  .inline-add input { width: 96px; }
 
-    .drop-zone {
-      display: grid;
-      min-height: 190px;
-      margin-top: 18px;
-      padding: 24px;
-      place-items: center;
-      border: 1.5px dashed #b6bfd1;
-      border-radius: 12px;
-      background: #fafbfe;
-      text-align: center;
-      transition: border-color .15s, background .15s;
-    }
-    .drop-zone.dragover { border-color: var(--brand); background: #f0f2ff; }
-    .drop-icon {
-      display: grid;
-      width: 42px;
-      height: 42px;
-      margin: 0 auto 10px;
-      place-items: center;
-      border-radius: 12px;
-      background: #eceeff;
-      color: var(--brand);
-      font-size: 23px;
-    }
-    .drop-title { margin: 0; font-weight: 700; }
-    .drop-hint { margin: 3px 0 13px; color: var(--muted); font-size: 13px; }
-    .file-label, .button {
-      display: inline-flex;
-      min-height: 40px;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 9px 15px;
-      border: 1px solid transparent;
-      border-radius: 9px;
-      font-weight: 650;
-      text-decoration: none;
-      transition: background .15s, border-color .15s, transform .15s;
-    }
-    .file-label, .button-primary { background: var(--brand); color: #fff; }
-    .file-label:hover, .button-primary:hover:not(:disabled) { background: var(--brand-dark); }
-    .button-secondary { border-color: var(--line); background: #fff; color: var(--ink); }
-    .button-secondary:hover:not(:disabled) { background: #f6f7fa; }
-    button:disabled { cursor: not-allowed; opacity: .48; }
-    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  /* ---------- Form controls ---------- */
+  .field { margin-top: 16px; }
+  .field > label, .field > .label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+  input[type="number"], select {
+    width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px;
+    background: var(--surface); font-size: 16px; /* 16px evita el zoom automático en iOS */
+  }
+  input[type="range"] { width: 100%; height: 36px; margin: 0; accent-color: var(--brand); }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-row input { flex: 1; }
+  .range-row output { min-width: 3.4em; text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+  .segmented label { position: relative; }
+  .segmented input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .segmented span { display: grid; place-items: center; min-height: 40px; border-radius: 10px; font-size: 14px; font-weight: 650; color: var(--muted); text-align: center; padding: 0 4px; }
+  .segmented input:checked + span { background: var(--surface); color: var(--brand); box-shadow: 0 1px 4px rgb(0 0 0 / 14%); }
+  .segmented input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 1px; }
+  details.adv { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 4px; }
+  details.adv summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 14px; list-style: none; }
+  details.adv summary::-webkit-details-marker { display: none; }
+  details.adv summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform .2s; }
+  details.adv[open] summary::after { transform: rotate(180deg); }
+  .row-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; }
+  .row-check input { width: 22px; height: 22px; margin: 0; accent-color: var(--brand); flex: none; }
+  .row-check small { display: block; color: var(--muted); font-size: 12px; }
 
-    .batch-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 22px;
-    }
-    .batch-count { color: var(--muted); font-size: 13px; }
-    .batch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .batch-actions .button { min-height: 36px; padding: 7px 11px; font-size: 13px; }
-    .selection-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13px; }
-    .selection-row input { accent-color: var(--brand); }
+  /* ---------- Preview ---------- */
+  .preview-sticky { position: sticky; top: 0; z-index: 3; background: var(--surface); padding: 6px 0 10px; margin: 0 -2px; }
+  .preview-box {
+    position: relative; width: min(100%, 420px, 40dvh); aspect-ratio: 1; margin: 0 auto; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--line);
+    background-color: #fff;
+    background-image: linear-gradient(45deg, var(--check-a) 25%, transparent 25%), linear-gradient(-45deg, var(--check-a) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--check-a) 75%), linear-gradient(-45deg, transparent 75%, var(--check-a) 75%);
+    background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .preview-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .preview-empty, .preview-busy { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; font-size: 13px; color: #5b667e; background: rgb(255 255 255 / 86%); }
+  .preview-busy { inset: auto 8px 8px auto; padding: 4px 10px; border-radius: 999px; background: rgb(23 28 45 / 78%); color: #fff; font-size: 12px; }
+  .preview-chips { display: flex; justify-content: center; margin-top: 10px; min-height: 36px; }
+  @media (min-width: 980px) { .preview-sticky { position: static; padding-top: 0; } .preview-box { width: min(100%, 380px); } }
 
-    .items { display: grid; gap: 10px; margin-top: 12px; }
-    .empty-state {
-      padding: 20px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      color: var(--muted);
-      font-size: 13px;
-      text-align: center;
-    }
-    .product-row {
-      display: grid;
-      grid-template-columns: 22px 58px minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-      padding: 9px;
-      border: 1px solid var(--line);
-      border-radius: 11px;
-    }
-    .product-select { width: 16px; height: 16px; accent-color: var(--brand); }
-    .thumb, .preview {
-      background-color: #fff;
-      background-image: linear-gradient(45deg, #edf0f5 25%, transparent 25%), linear-gradient(-45deg, #edf0f5 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #edf0f5 75%), linear-gradient(-45deg, transparent 75%, #edf0f5 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-    }
-    .thumb {
-      width: 58px;
-      height: 58px;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-    }
-    .thumb img { width: 100%; height: 100%; object-fit: contain; }
-    .product-info { min-width: 0; }
-    .product-name { overflow: hidden; margin: 0; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-    .product-status { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
-    .product-status.done { color: var(--success); }
-    .product-status.error { color: var(--danger); }
-    .variant-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-    .variant-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 6px;
-      border: 1px solid #dfe3fb;
-      border-radius: 6px;
-      background: #f4f5ff;
-      color: #3845a8;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .variant-remove {
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: inherit;
-      font-size: 14px;
-      line-height: 1;
-    }
-    .variant-remove:disabled { cursor: not-allowed; opacity: .4; }
-    .remove-button {
-      width: 32px;
-      height: 32px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--muted);
-      font-size: 19px;
-    }
-    .remove-button:hover { background: #f1f3f7; color: var(--ink); }
+  /* ---------- Results ---------- */
+  .stale { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 13px; font-weight: 600; }
+  .res-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .res-group + .res-group { margin-top: 14px; }
+  .res-group h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .res-item { position: relative; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: #fff; }
+  .res-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .res-item b { position: absolute; left: 6px; bottom: 6px; padding: 1px 8px; border-radius: 999px; background: rgb(21 27 44 / 82%); color: #fff; font-size: 12px; }
 
-    .field { margin-top: 18px; }
-    .field:first-of-type { margin-top: 0; }
-    .field label, .field-title { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; }
-    .field input[type="number"], .field select {
-      width: 100%;
-      min-height: 42px;
-      padding: 8px 10px;
-      border: 1px solid #cbd2df;
-      border-radius: 8px;
-      background: #fff;
-      color: var(--ink);
-    }
-    .field input[type="range"] { width: 100%; accent-color: var(--brand); }
-    .field .button { width: 100%; margin-top: 8px; }
-    .range-label { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
-    .field-help { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
-    .check-row { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; }
-    .check-row input { margin-top: 4px; accent-color: var(--brand); }
-    .check-row strong { display: block; }
-    .check-row small { display: block; margin-top: 2px; color: var(--muted); }
-    .privacy-note {
-      display: flex;
-      gap: 9px;
-      margin-top: 20px;
-      padding: 11px;
-      border-radius: 9px;
-      background: #f1f7f4;
-      color: #286347;
-      font-size: 12px;
-    }
-    .privacy-note span:first-child { font-size: 16px; }
-    .notice { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
-    .status-line { min-height: 24px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
-    .progress { width: 100%; height: 6px; margin-top: 5px; overflow: hidden; border-radius: 10px; background: #edf0f5; }
-    .progress-bar { width: 0; height: 100%; background: var(--brand); transition: width .2s; }
-    .footer-note { margin-top: 16px; color: var(--muted); font-size: 12px; text-align: center; }
+  /* ---------- Action bar ---------- */
+  .actionbar {
+    position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
+    background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line);
+    padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .bar-progress { position: absolute; left: 0; right: 0; top: -1px; height: 4px; background: var(--line); }
+  .bar-progress span { display: block; height: 100%; width: 0; background: var(--brand); transition: width .25s; }
+  .bar-inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+  .bar-text { flex: 1; min-width: 0; line-height: 1.25; }
+  .bar-text strong { display: block; font-size: 15px; }
+  .bar-text span { display: block; font-size: 12px; color: var(--muted); }
+  .actionbar .btn.primary { min-width: 150px; min-height: 48px; }
+  @media (max-width: 420px) { .actionbar .btn.primary { min-width: 0; padding: 0 18px; } }
 
-    @media (max-width: 780px) {
-      .workspace { grid-template-columns: 1fr; }
-      .side-panel { order: -1; }
-      .main-panel, .side-panel { padding: 17px; }
-      .shell { padding-top: 25px; }
-    }
-    @media (max-width: 480px) {
-      .shell { width: min(100% - 22px, 1120px); }
-      .batch-head { align-items: flex-start; flex-direction: column; }
-      .product-row { grid-template-columns: 18px 42px minmax(0, 1fr) auto; gap: 8px; }
-      .thumb { width: 42px; height: 42px; }
-    }
-  </style>
+  .toast {
+    position: fixed; z-index: 30; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px);
+    max-width: min(92vw, 460px); padding: 10px 16px; border-radius: 12px; background: #151b2c; color: #fff; font-size: 14px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 30%); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Viewer ---------- */
+  dialog.viewer {
+    width: min(96vw, 760px); max-height: 94dvh; padding: 0; border: 0; border-radius: 18px; background: var(--surface); color: var(--ink);
+    box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+  }
+  dialog.viewer::backdrop { background: rgb(8 10 20 / 72%); }
+  .viewer-body { display: grid; gap: 10px; padding: 12px; }
+  .viewer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .viewer-top strong { font-size: 14px; }
+  .viewer-img { position: relative; display: grid; place-items: center; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--line); }
+  .viewer-img img { display: block; width: 100%; max-height: 62dvh; object-fit: contain; }
+  .viewer-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgb(21 27 44 / 70%); color: #fff; width: 44px; height: 44px; border-radius: 50%; }
+  .viewer-nav:hover:not(:disabled) { background: rgb(21 27 44 / 90%); color: #fff; }
+  .viewer-nav.prev { left: 8px; } .viewer-nav.next { right: 8px; }
+  .viewer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .viewer-actions .btn { flex: 1 1 140px; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
 </head>
 <body>
-  <main class="shell">
-    <header>
-      <p class="eyebrow">Herramienta local para catálogo</p>
-      <h1>Prepara tus fotos de producto</h1>
-      <p class="intro">Quita el blanco conectado al borde y genera varias composiciones por producto, listas para catálogo. Todo se procesa en este navegador; tus fotos no se envían a ningún servidor.</p>
-    </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></symbol>
+</svg>
 
-    <div class="workspace">
-      <section class="card main-panel" aria-labelledby="images-title">
-        <h2 class="section-title" id="images-title">1. Agrega tus imágenes</h2>
-        <p class="section-note">Selecciona un lote de fotos JPG, PNG o WebP.</p>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Fotos de producto</h1>
+      <p>Quita el fondo blanco y crea collages listos para catálogo, con varias cantidades por foto.</p>
+    </div>
+    <span class="badge"><svg class="i" style="width:14px;height:14px"><use href="#i-lock"/></svg>Privado · sin conexión</span>
+  </header>
 
-        <div class="drop-zone" id="drop-zone">
-          <div>
-            <div class="drop-icon" aria-hidden="true">↑</div>
-            <p class="drop-title">Arrastra tus fotos aquí</p>
-            <p class="drop-hint">o selecciónalas desde tu equipo · ideal para lotes de 10 a 20</p>
-            <label class="file-label" for="file-input">Seleccionar imágenes</label>
-            <input class="file-input" id="file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple>
-          </div>
-        </div>
-
-        <div class="batch-head">
-          <div>
-            <h2 class="section-title">2. Revisa el lote</h2>
-            <span class="batch-count" id="batch-count">0 imágenes</span>
-          </div>
-          <div class="batch-actions">
-            <button class="button button-secondary" id="clear-button" type="button" disabled>Vaciar lote</button>
-            <button class="button button-primary" id="process-button" type="button" disabled>Procesar lote</button>
-          </div>
-        </div>
-        <label class="selection-row" for="select-all">
-          <input id="select-all" type="checkbox" disabled>
-          Seleccionar todo <span id="selected-count">0 seleccionadas</span>
+  <div class="layout">
+    <div class="col col-main">
+      <section class="card" aria-labelledby="t-add">
+        <h2 id="t-add" class="sr-only">Agregar fotos</h2>
+        <label class="drop" id="drop" for="file-input">
+          <span class="drop-icon"><svg class="i"><use href="#i-upload"/></svg></span>
+          <strong>Agregar fotos</strong>
+          <span id="drop-hint">Arrastra tus fotos aquí o haz clic · JPG, PNG o WebP</span>
+          <input class="sr-only" id="file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple>
         </label>
-        <div class="items" id="items" aria-live="polite">
-          <div class="empty-state">Tus imágenes aparecerán aquí.</div>
-        </div>
-        <p class="status-line" id="status-line" role="status"></p>
-        <div class="progress" id="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
       </section>
 
-      <aside class="card side-panel" id="settings-panel" aria-labelledby="settings-title">
-        <h2 class="section-title" id="settings-title">Ajustes de salida</h2>
-        <p class="section-note">Elige variantes por imagen y ajusta la composición.</p>
+      <section class="card" aria-labelledby="t-batch">
+        <div class="card-head">
+          <h2 id="t-batch">Tu lote <span class="muted" id="count" style="font-weight:600"></span></h2>
+          <button class="btn small" id="clear-btn" type="button" disabled>Vaciar</button>
+        </div>
+        <div class="toolbar">
+          <label class="check"><input type="checkbox" id="select-all" disabled><span id="sel-label">Seleccionar todo</span></label>
+        </div>
+        <ul class="list" id="list" aria-live="polite"></ul>
+        <div class="empty" id="empty">Tus fotos aparecerán aquí.</div>
+      </section>
 
-        <div class="field">
-          <label for="variant-count">Añadir variante a las imágenes seleccionadas</label>
-          <input id="variant-count" type="number" min="2" max="36" value="2">
-          <button class="button button-secondary" id="add-variant-button" type="button" disabled>Añadir variante</button>
-          <p class="field-help">Las imágenes nuevas empiezan en x2. Selecciona una o varias y añade x3, x15 u otra cantidad (máximo 36). Puedes quitar variantes en cada imagen.</p>
+      <section class="card" id="results" aria-labelledby="t-res" hidden>
+        <div class="card-head"><h2 id="t-res">Resultados</h2><span class="muted" id="res-count"></span></div>
+        <p class="stale" id="stale" hidden>Cambiaste los ajustes después de procesar. Vuelve a procesar para aplicarlos.</p>
+        <div class="res-actions">
+          <button class="btn primary" id="zip-btn" type="button"><svg class="i"><use href="#i-download"/></svg>Descargar ZIP</button>
+          <button class="btn" id="share-all-btn" type="button" hidden><svg class="i"><use href="#i-share"/></svg>Compartir todo</button>
         </div>
-        <div class="field">
-          <label for="layout-select">Diseño tipo collage</label>
-          <select id="layout-select">
-            <option value="grid" selected>Cuadrícula equilibrada</option>
-            <option value="pyramid">Pirámide apilada</option>
-            <option value="staggered">Mosaico escalonado</option>
-          </select>
-          <p class="field-help" id="layout-help">Distribuye las unidades en filas centradas automáticamente.</p>
-        </div>
-        <div class="field">
-          <label for="size-select">Tamaño del lienzo cuadrado</label>
-          <select id="size-select">
-            <option value="1024" selected>1024 × 1024 px</option>
-            <option value="1500">1500 × 1500 px</option>
-            <option value="2000">2000 × 2000 px</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="margin-input">Margen desde el borde</label>
-          <input id="margin-input" type="range" min="4" max="18" value="8">
-          <div class="range-label"><span>Menos espacio</span><strong id="margin-value">8 %</strong><span>Más espacio</span></div>
-        </div>
-        <div class="field">
-          <label for="gap-input">Separación entre unidades</label>
-          <input id="gap-input" type="range" min="0" max="25" value="10">
-          <div class="range-label"><span>Juntas</span><strong id="gap-value">10 %</strong><span>Separadas</span></div>
-        </div>
-        <div class="field">
-          <label for="scale-input">Tamaño de las unidades</label>
-          <input id="scale-input" type="range" min="55" max="100" value="90">
-          <div class="range-label"><span>Más pequeñas</span><strong id="scale-value">90 %</strong><span>Más grandes</span></div>
-        </div>
-        <div class="field">
-          <label for="tolerance-input">Tolerancia del fondo blanco</label>
-          <input id="tolerance-input" type="range" min="5" max="100" value="38">
-          <div class="range-label"><span>Conserva blancos</span><strong id="tolerance-value">38</strong><span>Quita más blanco</span></div>
-          <p class="field-help">Aumenta la tolerancia si queda un halo blanco; redúcela si borra partes del producto.</p>
-        </div>
-        <div class="privacy-note">
-          <span aria-hidden="true">✓</span>
-          <span><strong>Privado y sin conexión.</strong> El fondo se quita localmente, sin subir las fotos ni descargar modelos.</span>
-        </div>
-        <p class="notice">El recorte automático identifica el blanco conectado a los bordes. Las zonas blancas del producto que toquen el fondo podrían necesitar ajustar la tolerancia.</p>
-      </aside>
+        <div id="res-groups"></div>
+      </section>
     </div>
-    <p class="footer-note">Todo el lote se descarga en un ZIP con una carpeta por producto y una imagen JPG por variante.</p>
-  </main>
 
-  <script>
-    (function () {
-      "use strict";
+    <aside class="col col-side">
+      <section class="card" aria-labelledby="t-var">
+        <h2 id="t-var">Variantes por foto</h2>
+        <p class="hint">Cuántas unidades aparecen en cada collage. Toca para activar o quitar.</p>
+        <div class="chips" id="var-chips" style="margin-top:12px" role="group" aria-label="Variantes"></div>
+        <form class="inline-add" id="var-form">
+          <label class="sr-only" for="var-custom">Otra cantidad</label>
+          <input id="var-custom" type="number" inputmode="numeric" min="2" max="36" placeholder="2–36">
+          <button class="btn small" type="submit">Añadir otra</button>
+        </form>
+        <p class="hint" id="var-target"></p>
+      </section>
 
-      const $ = (selector) => document.querySelector(selector);
-      const fileInput = $("#file-input");
-      const dropZone = $("#drop-zone");
-      const itemsNode = $("#items");
-      const countNode = $("#batch-count");
-      const processButton = $("#process-button");
-      const clearButton = $("#clear-button");
-      const addVariantButton = $("#add-variant-button");
-      const selectAll = $("#select-all");
-      const selectedCountNode = $("#selected-count");
-      const statusNode = $("#status-line");
-      const progressNode = $("#progress");
-      const progressBar = $("#progress-bar");
-      const marginInput = $("#margin-input");
-      const toleranceInput = $("#tolerance-input");
-      const gapInput = $("#gap-input");
-      const scaleInput = $("#scale-input");
-      const settingsPanel = $("#settings-panel");
-      const products = [];
-      let isProcessing = false;
+      <section class="card" aria-labelledby="t-studio">
+        <div class="card-head"><h2 id="t-studio">Vista previa</h2><span class="muted ellipsis" id="preview-name" style="max-width:55%;font-size:13px"></span></div>
+        <div class="preview-sticky">
+          <div class="preview-box">
+            <canvas id="preview" width="720" height="720" role="img" aria-label="Vista previa del collage"></canvas>
+            <div class="preview-empty" id="preview-empty">Agrega una foto para ver cómo quedará.</div>
+            <div class="preview-busy" id="preview-busy" hidden>Actualizando…</div>
+          </div>
+          <div class="preview-chips"><div class="chips" id="preview-chips" role="group" aria-label="Variante en la vista previa"></div></div>
+        </div>
 
-      [
-        [marginInput, "#margin-value", " %"],
-        [gapInput, "#gap-value", " %"],
-        [scaleInput, "#scale-value", " %"],
-        [toleranceInput, "#tolerance-value", ""]
-      ].forEach(([input, output, suffix]) => {
-        input.addEventListener("input", () => {
-          $(output).textContent = input.value + suffix;
-        });
-      });
+        <div class="field">
+          <span class="label" id="l-layout">Diseño</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="l-layout">
+            <label><input type="radio" name="layout" value="grid"><span>Cuadrícula</span></label>
+            <label><input type="radio" name="layout" value="pyramid"><span>Pirámide</span></label>
+            <label><input type="radio" name="layout" value="staggered"><span>Escalonado</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="scale">Tamaño de las unidades</label>
+          <div class="range-row"><input id="scale" type="range" min="55" max="100"><output id="scale-o" for="scale"></output></div>
+        </div>
+        <div class="field">
+          <label for="gap">Separación entre unidades</label>
+          <div class="range-row"><input id="gap" type="range" min="0" max="25"><output id="gap-o" for="gap"></output></div>
+        </div>
+        <div class="field">
+          <label for="margin">Margen del lienzo</label>
+          <div class="range-row"><input id="margin" type="range" min="4" max="18"><output id="margin-o" for="margin"></output></div>
+        </div>
 
-      $("#layout-select").addEventListener("change", (event) => {
-        const descriptions = {
-          grid: "Distribuye las unidades en filas centradas automáticamente.",
-          pyramid: "Apila las unidades en filas crecientes, como una pirámide.",
-          staggered: "Alterna ligeramente las filas para un efecto de mosaico."
-        };
-        $("#layout-help").textContent = descriptions[event.target.value];
-      });
+        <details class="adv">
+          <summary>Opciones avanzadas</summary>
+          <div class="field" style="margin-top:6px">
+            <label for="size">Tamaño del lienzo</label>
+            <select id="size"><option value="1024">1024 × 1024 px</option><option value="1500">1500 × 1500 px</option><option value="2000">2000 × 2000 px</option></select>
+          </div>
+          <div class="field">
+            <label for="format">Formato de salida</label>
+            <select id="format"><option value="jpg">JPG · fondo blanco</option><option value="png">PNG · fondo transparente</option></select>
+          </div>
+          <div class="field">
+            <label for="tol">Tolerancia del fondo</label>
+            <div class="range-row"><input id="tol" type="range" min="5" max="100"><output id="tol-o" for="tol"></output></div>
+            <p class="hint">Súbela si queda un halo blanco; bájala si se borra parte del producto.</p>
+          </div>
+          <div class="field">
+            <label class="row-check"><input type="checkbox" id="autobg"><span>Fondo que no es blanco<small>Detecta el color del borde (gris claro, crema…) y lo quita.</small></span></label>
+          </div>
+        </details>
+        <div style="margin-top:14px"><button class="btn small" id="reset-btn" type="button">Restablecer ajustes</button></div>
+      </section>
+    </aside>
+  </div>
+</div>
 
-      selectAll.addEventListener("change", () => {
-        products.forEach((product) => {
-          product.selected = selectAll.checked;
-        });
-        render();
-      });
+<div class="actionbar">
+  <div class="bar-progress" id="bar-progress" hidden><span id="bar-fill"></span></div>
+  <div class="bar-inner">
+    <div class="bar-text" aria-live="polite"><strong id="bar-title">Sin fotos</strong><span id="bar-sub">Agrega fotos para empezar</span></div>
+    <button class="btn" id="cancel-btn" type="button" hidden>Cancelar</button>
+    <button class="btn primary" id="process-btn" type="button" disabled>Procesar lote</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
 
-      addVariantButton.addEventListener("click", () => {
-        const copies = Number($("#variant-count").value);
-        const selected = products.filter((product) => product.selected);
-        if (!Number.isInteger(copies) || copies < 2 || copies > 36) {
-          statusNode.textContent = "La variante debe ser un número entero entre 2 y 36.";
-          $("#variant-count").focus();
-          return;
-        }
-        if (selected.length === 0) {
-          statusNode.textContent = "Selecciona primero las imágenes a las que quieres añadir la variante.";
-          return;
-        }
+<dialog class="viewer" id="viewer" aria-label="Vista ampliada">
+  <div class="viewer-body">
+    <div class="viewer-top"><strong id="viewer-title"></strong><button class="icon-btn" id="viewer-close" type="button" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="viewer-img">
+      <img id="viewer-img" alt="">
+      <button class="icon-btn viewer-nav prev" id="viewer-prev" type="button" aria-label="Anterior"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="icon-btn viewer-nav next" id="viewer-next" type="button" aria-label="Siguiente"><svg class="i"><use href="#i-right"/></svg></button>
+    </div>
+    <div class="viewer-actions">
+      <button class="btn primary" id="viewer-dl" type="button"><svg class="i"><use href="#i-download"/></svg>Descargar</button>
+      <button class="btn" id="viewer-share" type="button" hidden><svg class="i"><use href="#i-share"/></svg>Compartir</button>
+    </div>
+  </div>
+</dialog>
 
-        let added = 0;
-        selected.forEach((product) => {
-          if (!product.copies.includes(copies)) {
-            product.copies.push(copies);
-            product.copies.sort((a, b) => a - b);
-            product.compositions = [];
-            product.state = "waiting";
-            product.error = "";
-            added += 1;
-          }
-        });
-        statusNode.textContent = added > 0
-          ? "Se añadió x" + copies + " a " + added + " imagen(es) seleccionada(s)."
-          : "Las imágenes seleccionadas ya tienen la variante x" + copies + ".";
-        render();
-      });
+<noscript><p style="padding:16px">Esta herramienta necesita JavaScript.</p></noscript>
 
-      fileInput.addEventListener("change", (event) => {
-        addFiles(event.target.files);
-        fileInput.value = "";
-      });
+<script>
+(function () {
+  "use strict";
 
-      ["dragenter", "dragover"].forEach((name) => {
-        dropZone.addEventListener(name, (event) => {
-          event.preventDefault();
-          dropZone.classList.add("dragover");
-        });
-      });
-      ["dragleave", "drop"].forEach((name) => {
-        dropZone.addEventListener(name, (event) => {
-          event.preventDefault();
-          dropZone.classList.remove("dragover");
-        });
-      });
-      dropZone.addEventListener("drop", (event) => addFiles(event.dataTransfer.files));
+  /* ============ Utilidades ============ */
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const icon = (name) => {
+    const s = document.createElementNS(SVGNS, "svg"); s.setAttribute("class", "i"); s.setAttribute("aria-hidden", "true");
+    const u = document.createElementNS(SVGNS, "use"); u.setAttribute("href", "#i-" + name); s.append(u); return s;
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+  const errMsg = (e) => (e instanceof Error && e.message) ? e.message : "Error inesperado";
+  const makeCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  const releaseCanvas = (c) => { if (c) { c.width = 0; c.height = 0; } };
+  const canvasToBlob = (canvas, type, q) => new Promise((res, rej) => canvas.toBlob((b) => b ? res(b) : rej(new Error("No se pudo crear la imagen")), type, q));
+  const IMG_TYPE = /^image\/(jpeg|png|webp)$/;
+  const IMG_EXT = /\.(jpe?g|png|webp)$/i;
+  const PRESETS = [2, 3, 4, 6, 9, 12, 16];
 
-      processButton.addEventListener("click", processBatch);
-      clearButton.addEventListener("click", () => {
-        if (isProcessing) return;
-        products.splice(0, products.length);
-        statusNode.textContent = "";
-        progressBar.style.width = "0%";
-        render();
-      });
+  /* ============ Ajustes (se recuerdan en este navegador) ============ */
+  const STORE_KEY = "procesador-productos:v2";
+  const DEFAULTS = { layout: "grid", margin: 8, gap: 10, scale: 90, size: 1024, format: "jpg", tol: 38, autoBg: false };
+  const settings = Object.assign({}, DEFAULTS);
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {};
+    Object.keys(DEFAULTS).forEach((k) => { if (typeof saved[k] === typeof DEFAULTS[k]) settings[k] = saved[k]; });
+  } catch (_) { /* sin almacenamiento: no pasa nada */ }
+  if (!["grid", "pyramid", "staggered"].includes(settings.layout)) settings.layout = DEFAULTS.layout;
+  if (![1024, 1500, 2000].includes(settings.size)) settings.size = DEFAULTS.size;
+  if (!["jpg", "png"].includes(settings.format)) settings.format = DEFAULTS.format;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  settings.margin = clamp(settings.margin, 4, 18); settings.gap = clamp(settings.gap, 0, 25);
+  settings.scale = clamp(settings.scale, 55, 100); settings.tol = clamp(settings.tol, 5, 100);
+  const saveSettings = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (_) {} };
 
-      function addFiles(fileList) {
-        if (isProcessing) return;
-        const accepted = Array.from(fileList).filter((file) =>
-          ["image/jpeg", "image/png", "image/webp"].includes(file.type)
-        );
-        const skipped = fileList.length - accepted.length;
-        accepted.forEach((file) => {
-          products.push({
-            id: (typeof crypto !== "undefined" && crypto.randomUUID)
-              ? crypto.randomUUID()
-              : String(Date.now()) + Math.random(),
-            file,
-            name: file.name,
-            previewUrl: URL.createObjectURL(file),
-            selected: false,
-            copies: [2],
-            compositions: [],
-            state: "waiting",
-            error: ""
-          });
-        });
-        if (skipped > 0) {
-          statusNode.textContent = skipped + " archivo(s) omitido(s): elige JPG, PNG o WebP.";
-        } else if (accepted.length > 0) {
-          statusNode.textContent = "";
-        }
-        render();
+  /* ============ Estado ============ */
+  const products = [];
+  let activeId = null;
+  let isProcessing = false;
+  let cancelRequested = false;
+  let results = null; // { entries, zip, ext, stale }
+  const canShareFiles = (() => {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] })); } catch (_) { return false; }
+  })();
+
+  /* ============ Decodificación ============ */
+  function loadImageEl(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No se pudo leer la imagen")); };
+      img.src = url;
+    });
+  }
+  async function decodeBitmap(file) {
+    if (typeof createImageBitmap === "function") {
+      try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (_) {}
+      try { return await createImageBitmap(file); } catch (_) {}
+    }
+    return loadImageEl(file);
+  }
+  const srcW = (s) => s.naturalWidth || s.width;
+  const srcH = (s) => s.naturalHeight || s.height;
+  const closeBitmap = (b) => { if (b && typeof b.close === "function") b.close(); };
+
+  /* ============ Motor: quitar fondo y encontrar el producto ============ */
+  let QUEUE = new Int32Array(0);
+
+  function estimateBg(d, w, h) {
+    const n = 2 * (w + h), step = Math.max(1, Math.floor(n / 600));
+    const R = [], G = [], B = [];
+    const take = (i) => { const o = i * 4; R.push(d[o]); G.push(d[o + 1]); B.push(d[o + 2]); };
+    for (let x = 0; x < w; x += step) { take(x); take((h - 1) * w + x); }
+    for (let y = 0; y < h; y += step) { take(y * w); take(y * w + w - 1); }
+    const med = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    return [med(R), med(G), med(B)];
+  }
+
+  // Rellena desde los bordes el color de fondo y lo vuelve transparente. Devuelve la caja del producto.
+  function removeBackground(ctx, w, h, tol, bgIn) {
+    const img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h;
+    const bg = bgIn || estimateBg(d, w, h);
+    if (QUEUE.length < n) QUEUE = new Int32Array(n);
+    const q = QUEUE, seen = new Uint8Array(n);
+    const br = bg[0], bgG = bg[1], bb = bg[2], thr = tol * tol * 3;
+    let head = 0, tail = 0;
+    const push = (i) => {
+      if (seen[i]) return;
+      const o = i * 4, dr = br - d[o], dg = bgG - d[o + 1], db = bb - d[o + 2];
+      if (dr * dr + dg * dg + db * db <= thr) { seen[i] = 1; q[tail++] = i; }
+    };
+    for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+    for (let y = 1; y < h - 1; y++) { push(y * w); push(y * w + w - 1); }
+    while (head < tail) {
+      const i = q[head++], x = i % w;
+      if (x > 0) push(i - 1);
+      if (x + 1 < w) push(i + 1);
+      if (i >= w) push(i - w);
+      if (i + w < n) push(i + w);
+    }
+    // Una sola pasada: alfa + conteo por fila/columna (la caja ignora motas sueltas).
+    const rows = new Uint32Array(h), cols = new Uint32Array(w);
+    for (let y = 0, i = 0; y < h; y++) {
+      for (let x = 0; x < w; x++, i++) {
+        if (seen[i]) d[i * 4 + 3] = 0; else { rows[y]++; cols[x]++; }
       }
+    }
+    ctx.putImageData(img, 0, 0);
+    const minR = Math.max(1, Math.round(w * 0.002)), minC = Math.max(1, Math.round(h * 0.002));
+    let t = 0, b = h - 1, l = 0, r = w - 1;
+    while (t < h && rows[t] < minR) t++;
+    while (b >= 0 && rows[b] < minR) b--;
+    while (l < w && cols[l] < minC) l++;
+    while (r >= 0 && cols[r] < minC) r--;
+    if (t > b || l > r) return null;
+    return { box: { l, t, r, b }, bg };
+  }
 
-      function render() {
-        countNode.textContent = products.length + (products.length === 1 ? " imagen" : " imágenes");
-        const selectedProducts = products.filter((product) => product.selected).length;
-        selectedCountNode.textContent = selectedProducts + " seleccionada(s)";
-        selectAll.disabled = products.length === 0 || isProcessing;
-        selectAll.checked = products.length > 0 && selectedProducts === products.length;
-        selectAll.indeterminate = selectedProducts > 0 && selectedProducts < products.length;
-        clearButton.disabled = products.length === 0 || isProcessing;
-        processButton.disabled = products.length === 0 || isProcessing;
-        addVariantButton.disabled = selectedProducts === 0 || isProcessing;
-        fileInput.disabled = isProcessing;
-        settingsPanel.querySelectorAll("input, select, button").forEach((input) => {
-          input.disabled = isProcessing;
-        });
-        processButton.textContent = isProcessing ? "Procesando…" : "Procesar lote";
-        itemsNode.replaceChildren();
+  function trimCanvas(canvas, box) {
+    const w = box.r - box.l + 1, h = box.b - box.t + 1, out = makeCanvas(w, h);
+    out.getContext("2d").drawImage(canvas, box.l, box.t, w, h, 0, 0, w, h);
+    releaseCanvas(canvas);
+    return { canvas: out, width: w, height: h };
+  }
 
-        if (products.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "empty-state";
-          empty.textContent = "Tus imágenes aparecerán aquí.";
-          itemsNode.append(empty);
-          return;
-        }
+  function whiteCanvas(w, h) {
+    const c = makeCanvas(w, h), x = c.getContext("2d", { willReadFrequently: true });
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingQuality = "high";
+    return { c, x };
+  }
 
-        products.forEach((product) => {
-          const row = document.createElement("div");
-          row.className = "product-row";
-          const selection = document.createElement("input");
-          selection.className = "product-select";
-          selection.type = "checkbox";
-          selection.checked = product.selected;
-          selection.disabled = isProcessing;
-          selection.setAttribute("aria-label", "Seleccionar " + product.name);
-          selection.addEventListener("change", () => {
-            product.selected = selection.checked;
-            render();
-          });
+  /* Dos pasadas: una rápida a baja resolución para ubicar el producto y otra
+     solo sobre su recuadro a la resolución que de verdad se necesita. */
+  function buildCutout(src, o, targetLong) {
+    const sw = srcW(src), sh = srcH(src), long = Math.max(sw, sh);
+    const kA = Math.min(1, 1000 / long);
+    const A = whiteCanvas(sw * kA, sh * kA);
+    A.x.drawImage(src, 0, 0, A.c.width, A.c.height);
+    const a = removeBackground(A.x, A.c.width, A.c.height, o.tol, o.autoBg ? null : [255, 255, 255]);
+    if (!a) { releaseCanvas(A.c); throw new Error("No se encontró producto visible en la imagen"); }
+    if (!(targetLong > 1000 && long > 1050)) return trimCanvas(A.c, a.box);
 
-          const thumb = document.createElement("div");
-          thumb.className = "thumb";
-          const image = document.createElement("img");
-          image.src = product.previewUrl;
-          image.alt = "";
-          thumb.append(image);
+    const kx = A.c.width / sw, ky = A.c.height / sh;
+    const pad = Math.round(0.015 * Math.max(a.box.r - a.box.l, a.box.b - a.box.t) / kx) + 2;
+    const sx = Math.max(0, Math.floor(a.box.l / kx) - pad), sy = Math.max(0, Math.floor(a.box.t / ky) - pad);
+    const ex = Math.min(sw, Math.ceil((a.box.r + 1) / kx) + pad), ey = Math.min(sh, Math.ceil((a.box.b + 1) / ky) + pad);
+    const cw = ex - sx, ch = ey - sy, k = Math.min(1, targetLong / Math.max(cw, ch));
+    releaseCanvas(A.c);
+    const B = whiteCanvas(cw * k, ch * k);
+    B.x.drawImage(src, sx, sy, cw, ch, 0, 0, B.c.width, B.c.height);
+    const b = removeBackground(B.x, B.c.width, B.c.height, o.tol, a.bg);
+    if (!b) { releaseCanvas(B.c); throw new Error("No se encontró producto visible en la imagen"); }
+    return trimCanvas(B.c, b.box);
+  }
 
-          const info = document.createElement("div");
-          info.className = "product-info";
-          const name = document.createElement("p");
-          name.className = "product-name";
-          name.title = product.name;
-          name.textContent = product.name;
-          const state = document.createElement("p");
-          state.className = "product-status" + (product.state === "done" ? " done" : product.state === "error" ? " error" : "");
-          state.textContent = product.state === "done"
-            ? product.compositions.length + " variante(s) lista(s)"
-            : product.state === "processing"
-              ? "Generando x" + product.copies.join(", x") + "…"
-              : product.state === "error"
-                ? product.error || product.compositions.length + " variante(s) listas; hubo errores"
-                : "Pendiente";
-          info.append(name, state);
-          const tags = document.createElement("div");
-          tags.className = "variant-tags";
-          product.copies.forEach((copies) => {
-            const tag = document.createElement("span");
-            tag.className = "variant-tag";
-            const label = document.createElement("span");
-            label.textContent = "x" + copies;
-            const removeVariant = document.createElement("button");
-            removeVariant.className = "variant-remove";
-            removeVariant.type = "button";
-            removeVariant.textContent = "×";
-            removeVariant.disabled = isProcessing || product.copies.length <= 1;
-            removeVariant.title = product.copies.length <= 1
-              ? "Cada imagen debe tener al menos una variante"
-              : "Quitar variante x" + copies;
-            removeVariant.setAttribute("aria-label", removeVariant.title + " de " + product.name);
-            removeVariant.addEventListener("click", () => {
-              if (product.copies.length <= 1 || isProcessing) return;
-              product.copies = product.copies.filter((value) => value !== copies);
-              product.compositions = [];
-              product.state = "waiting";
-              product.error = "";
-              statusNode.textContent = "Se quitó la variante x" + copies + " de " + product.name + ".";
-              render();
-            });
-            tag.append(label, removeVariant);
-            tags.append(tag);
-          });
-          info.append(tags);
+  /* ============ Composición ============ */
+  function getRowCounts(copies, layout) {
+    if (layout === "pyramid") {
+      const rowCount = Math.max(1, Math.floor((Math.sqrt(8 * copies + 1) - 1) / 2));
+      const rows = Array.from({ length: rowCount }, (_, i) => i + 1);
+      rows[rows.length - 1] += copies - (rowCount * (rowCount + 1)) / 2;
+      return rows;
+    }
+    const columns = Math.ceil(Math.sqrt(copies)), rows = Math.ceil(copies / columns);
+    return Array.from({ length: rows }, (_, i) => Math.min(columns, copies - i * columns));
+  }
 
-          const remove = document.createElement("button");
-          remove.className = "remove-button";
-          remove.type = "button";
-          remove.textContent = "×";
-          remove.setAttribute("aria-label", "Quitar " + product.name);
-          remove.disabled = isProcessing;
-          remove.addEventListener("click", () => {
-            const index = products.findIndex((entry) => entry.id === product.id);
-            if (index >= 0) {
-              URL.revokeObjectURL(products[index].previewUrl);
-              products.splice(index, 1);
-              render();
-            }
-          });
-          row.append(selection, thumb, info, remove);
-          itemsNode.append(row);
-        });
+  // Reduce a la mitad por pasos: evita el aliasing en navegadores que ignoran imageSmoothingQuality.
+  function stepDown(src, tw, th) {
+    let cur = src, owned = false;
+    while (cur.width / 2 >= tw && cur.height / 2 >= th && cur.width > 2 && cur.height > 2) {
+      const c = makeCanvas(Math.ceil(cur.width / 2), Math.ceil(cur.height / 2)), x = c.getContext("2d");
+      x.imageSmoothingQuality = "high"; x.drawImage(cur, 0, 0, c.width, c.height);
+      if (owned) releaseCanvas(cur);
+      cur = c; owned = true;
+    }
+    return { canvas: cur, owned };
+  }
+
+  function composeInto(canvas, cut, copies, o, transparent) {
+    const S = canvas.width, ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, S, S);
+    if (!transparent) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, S, S); }
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    const margin = S * (o.margin / 100), usable = S - margin * 2;
+    const rowCounts = getRowCounts(copies, o.layout), columns = Math.max(...rowCounts);
+    const gap = (usable / Math.max(columns, rowCounts.length)) * (o.gap / 100);
+    const cellW = (usable - gap * (columns - 1)) / columns, cellH = (usable - gap * (rowCounts.length - 1)) / rowCounts.length;
+    const fit = Math.min(cellW / cut.width, cellH / cut.height) * (o.scale / 100);
+    const dw = cut.width * fit, dh = cut.height * fit;
+    const unit = stepDown(cut.canvas, dw, dh);
+    rowCounts.forEach((inRow, row) => {
+      const rowW = inRow * cellW + (inRow - 1) * gap;
+      let startX = margin + (usable - rowW) / 2;
+      if (o.layout === "staggered" && inRow < columns) {
+        const off = (row % 2 === 0 ? 1 : -1) * gap * 0.5;
+        if (startX + off >= margin && startX + off + rowW <= S - margin) startX += off;
       }
+      const cellY = margin + row * (cellH + gap);
+      for (let c = 0; c < inRow; c++) {
+        const cellX = startX + c * (cellW + gap);
+        ctx.drawImage(unit.canvas, 0, 0, unit.canvas.width, unit.canvas.height, cellX + (cellW - dw) / 2, cellY + (cellH - dh) / 2, dw, dh);
+      }
+    });
+    if (unit.owned) releaseCanvas(unit.canvas);
+  }
 
-      async function processBatch() {
-        if (isProcessing || products.length === 0) return;
-        const totalJobs = products.reduce((sum, product) => sum + product.copies.length, 0);
-        if (totalJobs === 0) {
-          statusNode.textContent = "Añade al menos una variante antes de procesar el lote.";
-          return;
+  function thumbDataUrl(canvas, size, transparent) {
+    const unit = stepDown(canvas, size, size), t = makeCanvas(size, size), x = t.getContext("2d");
+    if (!transparent) { x.fillStyle = "#fff"; x.fillRect(0, 0, size, size); }
+    x.imageSmoothingQuality = "high"; x.drawImage(unit.canvas, 0, 0, size, size);
+    if (unit.owned) releaseCanvas(unit.canvas);
+    const url = t.toDataURL(transparent ? "image/png" : "image/jpeg", 0.82);
+    releaseCanvas(t);
+    return url;
+  }
+
+  /* ============ Agregar fotos ============ */
+  let uid = 0;
+  async function addFiles(fileList) {
+    if (isProcessing) return;
+    const files = Array.from(fileList || []);
+    const ok = files.filter((f) => IMG_TYPE.test(f.type) || (!f.type && IMG_EXT.test(f.name)));
+    const keys = new Set(products.map((p) => p.key));
+    const fresh = []; let dup = 0;
+    ok.forEach((file) => {
+      const key = file.name + "|" + file.size + "|" + file.lastModified;
+      if (keys.has(key)) { dup++; return; }
+      keys.add(key);
+      fresh.push({ id: "p" + (++uid), key, file, name: file.name, selected: false, copies: [2], state: "waiting", error: "", thumb: "", dims: "", resultCount: 0, previewCopies: 2, pcanvas: null, cut: null, cutKey: "" });
+    });
+    const skipped = files.length - ok.length;
+    if (skipped || dup) toast([skipped ? plural(skipped, "archivo omitido", "archivos omitidos") + " (usa JPG, PNG o WebP)" : "", dup ? plural(dup, "repetida ignorada", "repetidas ignoradas") : ""].filter(Boolean).join(" · "));
+    if (!fresh.length) return;
+    products.push(...fresh);
+    if (!activeId) activeId = fresh[0].id;
+    invalidateResults();
+    renderAll();
+    schedulePreview(true);
+    for (const p of fresh) {
+      if (!products.includes(p)) continue;
+      await makeListThumb(p);
+      if (products.includes(p)) updateRow(p);
+    }
+  }
+
+  async function makeListThumb(p) {
+    let bmp = null;
+    try {
+      bmp = await decodeBitmap(p.file);
+      const w = srcW(bmp), h = srcH(bmp), k = Math.min(1, 160 / Math.max(w, h));
+      const c = makeCanvas(w * k, h * k), x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high";
+      x.drawImage(bmp, 0, 0, c.width, c.height);
+      p.thumb = c.toDataURL("image/jpeg", 0.8); releaseCanvas(c);
+      p.dims = w + "×" + h + " · " + (p.file.size / 1048576 >= 1 ? (p.file.size / 1048576).toFixed(1) + " MB" : Math.round(p.file.size / 1024) + " KB");
+    } catch (_) {
+      p.state = "error"; p.error = "No se pudo leer la imagen";
+    } finally { closeBitmap(bmp); }
+    await tick();
+  }
+
+  /* ============ Lista ============ */
+  const listNode = $("#list"), emptyNode = $("#empty");
+  const rowEls = new Map();
+
+  function statusText(p) {
+    if (p.state === "done") return ["✓ " + plural(p.resultCount, "variante lista", "variantes listas"), "ok"];
+    if (p.state === "processing") return ["Procesando…", ""];
+    if (p.state === "error") return [p.error || "Error", "err"];
+    return [p.dims || "Leyendo…", ""];
+  }
+
+  function buildRow(p) {
+    const row = el("li", "row" + (p.id === activeId ? " active" : "")); row.dataset.id = p.id;
+    const sel = el("label", "check"), cb = el("input"); cb.type = "checkbox"; cb.checked = p.selected; cb.disabled = isProcessing;
+    cb.setAttribute("aria-label", "Seleccionar " + p.name);
+    cb.addEventListener("change", () => { p.selected = cb.checked; renderVariantUI(); renderSelectAll(); });
+    sel.append(cb);
+
+    const th = el("button", "thumb"); th.type = "button"; th.setAttribute("aria-label", "Ver vista previa de " + p.name);
+    if (p.thumb) { const im = el("img"); im.src = p.thumb; im.alt = ""; th.append(im); }
+    th.addEventListener("click", () => setActive(p.id, true));
+
+    const info = el("div", "info"), name = el("p", "name"), nb = el("button", null, p.name);
+    nb.type = "button"; nb.title = p.name; nb.addEventListener("click", () => setActive(p.id, true)); name.append(nb);
+    const [st, cls] = statusText(p), status = el("p", "status " + cls, st);
+    const tags = el("div", "tags");
+    p.copies.forEach((n) => {
+      const tag = el("span", "tag"); tag.append(el("span", null, "x" + n));
+      const rm = el("button"); rm.type = "button"; rm.append(icon("x"));
+      rm.disabled = isProcessing || p.copies.length <= 1;
+      rm.title = p.copies.length <= 1 ? "Cada foto necesita al menos una variante" : "Quitar x" + n;
+      rm.setAttribute("aria-label", "Quitar variante x" + n + " de " + p.name);
+      rm.addEventListener("click", () => {
+        p.copies = p.copies.filter((v) => v !== n); invalidateResults(); updateRow(p); renderVariantUI(); renderBar(); renderPreviewChips();
+      });
+      tag.append(rm); tags.append(tag);
+    });
+    info.append(name, status, tags);
+
+    const del = el("button", "icon-btn"); del.type = "button"; del.append(icon("trash")); del.disabled = isProcessing;
+    del.setAttribute("aria-label", "Quitar " + p.name);
+    del.addEventListener("click", () => removeProduct(p.id));
+    row.append(sel, th, info, del);
+    return row;
+  }
+
+  function updateRow(p) {
+    const old = rowEls.get(p.id); if (!old) return;
+    const nw = buildRow(p); old.replaceWith(nw); rowEls.set(p.id, nw);
+  }
+
+  function renderList() {
+    listNode.replaceChildren(); rowEls.clear();
+    products.forEach((p) => { const r = buildRow(p); rowEls.set(p.id, r); listNode.append(r); });
+    emptyNode.hidden = products.length > 0;
+  }
+
+  function renderSelectAll() {
+    const all = $("#select-all"), n = products.filter((p) => p.selected).length;
+    all.disabled = !products.length || isProcessing;
+    all.checked = products.length > 0 && n === products.length;
+    all.indeterminate = n > 0 && n < products.length;
+    $("#sel-label").textContent = n ? n + " seleccionada" + (n === 1 ? "" : "s") : "Seleccionar todo";
+  }
+
+  function removeProduct(id) {
+    if (isProcessing) return;
+    const i = products.findIndex((p) => p.id === id); if (i < 0) return;
+    releasePreviewData(products[i]); products.splice(i, 1);
+    if (activeId === id) { activeId = products[0] ? products[0].id : null; schedulePreview(true); }
+    renderAll();
+  }
+
+  $("#select-all").addEventListener("change", (e) => { products.forEach((p) => { p.selected = e.target.checked; }); renderList(); renderSelectAll(); renderVariantUI(); });
+  $("#clear-btn").addEventListener("click", () => {
+    if (isProcessing) return;
+    products.forEach(releasePreviewData); products.length = 0; activeId = null;
+    clearResults(); renderAll(); schedulePreview(false);
+  });
+
+  /* ============ Variantes ============ */
+  const targets = () => { const s = products.filter((p) => p.selected); return s.length ? s : products; };
+
+  function renderVariantUI() {
+    const t = targets(), box = $("#var-chips"); box.replaceChildren();
+    const values = Array.from(new Set(PRESETS.concat(...products.map((p) => p.copies)))).sort((a, b) => a - b);
+    values.forEach((n) => {
+      const have = t.filter((p) => p.copies.includes(n)).length;
+      const state = !t.length || !have ? "off" : have === t.length ? "on" : "partial";
+      const b = el("button", "chip", "x" + n); b.type = "button"; b.dataset.state = state;
+      b.setAttribute("aria-pressed", String(state === "on")); b.disabled = !t.length || isProcessing;
+      b.title = state === "on" ? "Quitar x" + n : "Añadir x" + n;
+      b.addEventListener("click", () => toggleVariant(n));
+      box.append(b);
+    });
+    const sel = products.filter((p) => p.selected).length;
+    $("#var-target").textContent = !products.length ? "Agrega fotos para elegir variantes."
+      : sel ? "Se aplica a " + plural(sel, "foto seleccionada", "fotos seleccionadas") + "."
+      : "Se aplica a todas las fotos. Selecciona algunas para limitarlo.";
+  }
+
+  function toggleVariant(n) {
+    const t = targets(); if (!t.length || isProcessing) return;
+    if (t.every((p) => p.copies.includes(n))) {
+      let kept = 0;
+      t.forEach((p) => { if (p.copies.length > 1) p.copies = p.copies.filter((v) => v !== n); else kept++; });
+      if (kept) toast(plural(kept, "foto conserva", "fotos conservan") + " x" + n + " porque necesita al menos una variante.");
+    } else {
+      t.forEach((p) => { if (!p.copies.includes(n)) { p.copies.push(n); p.copies.sort((a, b) => a - b); } });
+    }
+    invalidateResults(); afterVariantChange();
+  }
+
+  $("#var-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = $("#var-custom"), n = Number(input.value);
+    if (!Number.isInteger(n) || n < 2 || n > 36) { toast("Escribe un número entero entre 2 y 36."); input.focus(); return; }
+    const t = targets(); if (!t.length) { toast("Agrega fotos primero."); return; }
+    t.forEach((p) => { if (!p.copies.includes(n)) { p.copies.push(n); p.copies.sort((a, b) => a - b); } });
+    input.value = ""; invalidateResults(); afterVariantChange();
+  });
+
+  function afterVariantChange() { renderList(); renderVariantUI(); renderBar(); renderPreviewChips(); schedulePreview(false); }
+
+  /* ============ Vista previa ============ */
+  const pCanvas = $("#preview"), pCtx = pCanvas.getContext("2d");
+  let previewToken = 0, previewTimer = 0, previewRecut = false;
+  const activeProduct = () => products.find((p) => p.id === activeId) || null;
+  const cutKey = () => settings.tol + "|" + settings.autoBg;
+
+  function releasePreviewData(p) { if (p.pcanvas) { releaseCanvas(p.pcanvas); p.pcanvas = null; } if (p.cut) { releaseCanvas(p.cut.canvas); p.cut = null; } p.cutKey = ""; }
+
+  function setActive(id, reveal) {
+    if (activeId === id) { if (reveal) $("#t-studio").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+    const prev = activeProduct(); if (prev) releasePreviewData(prev);
+    activeId = id;
+    rowEls.forEach((r, k) => r.classList.toggle("active", k === id));
+    schedulePreview(true);
+    if (reveal && window.matchMedia("(max-width: 979px)").matches) $("#t-studio").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function schedulePreview(recut) {
+    previewRecut = previewRecut || recut;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => { const r = previewRecut; previewRecut = false; updatePreview(r); }, recut ? 140 : 16);
+  }
+
+  function previewCopiesFor(p) { return p.copies.includes(p.previewCopies) ? p.previewCopies : p.copies[0]; }
+
+  function renderPreviewChips() {
+    const box = $("#preview-chips"), p = activeProduct(); box.replaceChildren();
+    if (!p || p.copies.length < 2) return;
+    const cur = previewCopiesFor(p);
+    p.copies.forEach((n) => {
+      const b = el("button", "chip small", "x" + n); b.type = "button"; b.setAttribute("aria-pressed", String(n === cur));
+      b.addEventListener("click", () => { p.previewCopies = n; renderPreviewChips(); schedulePreview(false); });
+      box.append(b);
+    });
+  }
+
+  async function updatePreview(recut) {
+    const token = ++previewToken, p = activeProduct();
+    $("#preview-name").textContent = p ? p.name : "";
+    renderPreviewChips();
+    if (!p || (p.state === "error" && !p.thumb)) {
+      $("#preview-empty").hidden = false;
+      $("#preview-empty").textContent = p ? p.error : "Agrega una foto para ver cómo quedará.";
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height); return;
+    }
+    try {
+      if (recut || !p.cut || p.cutKey !== cutKey()) {
+        $("#preview-busy").hidden = false; await tick();
+        if (token !== previewToken) return;
+        if (!p.pcanvas) {
+          const bmp = await decodeBitmap(p.file);
+          if (token !== previewToken) { closeBitmap(bmp); return; }
+          const w = srcW(bmp), h = srcH(bmp), k = Math.min(1, 1000 / Math.max(w, h)), c = whiteCanvas(w * k, h * k);
+          c.x.drawImage(bmp, 0, 0, c.c.width, c.c.height); closeBitmap(bmp); p.pcanvas = c.c;
         }
+        if (p.cut) releaseCanvas(p.cut.canvas);
+        p.cut = buildCutout(p.pcanvas, settings, 700); p.cutKey = cutKey();
+        if (token !== previewToken) return;
+      }
+      composeInto(pCanvas, p.cut, previewCopiesFor(p), settings, settings.format === "png");
+      $("#preview-empty").hidden = true;
+    } catch (e) {
+      $("#preview-empty").hidden = false; $("#preview-empty").textContent = errMsg(e);
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+    } finally { if (token === previewToken) $("#preview-busy").hidden = true; }
+  }
 
-        const settings = {
-          size: Number($("#size-select").value),
-          margin: Number(marginInput.value),
-          gap: Number(gapInput.value),
-          scale: Number(scaleInput.value),
-          tolerance: Number(toleranceInput.value),
-          layout: $("#layout-select").value
-        };
-        let finishedJobs = 0;
-        let failedJobs = 0;
-        isProcessing = true;
-        progressNode.setAttribute("aria-hidden", "false");
-        progressBar.style.width = "0%";
-        render();
+  /* ============ Controles de ajustes ============ */
+  const ctl = { margin: $("#margin"), gap: $("#gap"), scale: $("#scale"), tol: $("#tol"), size: $("#size"), format: $("#format"), autoBg: $("#autobg") };
+  function syncControls() {
+    ["margin", "gap", "scale", "tol"].forEach((k) => { ctl[k].value = settings[k]; $("#" + k + "-o").textContent = settings[k] + (k === "tol" ? "" : " %"); });
+    ctl.size.value = String(settings.size); ctl.format.value = settings.format; ctl.autoBg.checked = settings.autoBg;
+    document.querySelectorAll('input[name="layout"]').forEach((r) => { r.checked = r.value === settings.layout; });
+  }
+  function changed(kind) {
+    saveSettings(); markStale();
+    if (kind !== "none") schedulePreview(kind === "recut");
+  }
+  ["margin", "gap", "scale", "tol"].forEach((k) => ctl[k].addEventListener("input", () => {
+    settings[k] = Number(ctl[k].value); $("#" + k + "-o").textContent = settings[k] + (k === "tol" ? "" : " %");
+    changed(k === "tol" ? "recut" : "draw");
+  }));
+  ctl.size.addEventListener("change", () => { settings.size = Number(ctl.size.value); changed("none"); renderBar(); });
+  ctl.format.addEventListener("change", () => { settings.format = ctl.format.value; changed("draw"); });
+  ctl.autoBg.addEventListener("change", () => { settings.autoBg = ctl.autoBg.checked; changed("recut"); });
+  document.querySelectorAll('input[name="layout"]').forEach((r) => r.addEventListener("change", () => { if (r.checked) { settings.layout = r.value; changed("draw"); } }));
+  $("#reset-btn").addEventListener("click", () => { Object.assign(settings, DEFAULTS); syncControls(); changed("recut"); renderBar(); toast("Ajustes restablecidos."); });
 
+  /* ============ Barra de acción ============ */
+  const jobCount = () => products.reduce((s, p) => s + p.copies.length, 0);
+  function renderBar() {
+    if (isProcessing) return;
+    $("#bar-title").textContent = products.length ? plural(products.length, "foto", "fotos") : "Sin fotos";
+    $("#bar-sub").textContent = products.length ? plural(jobCount(), "imagen", "imágenes") + " de salida · " + settings.size + " px" : "Agrega fotos para empezar";
+    $("#process-btn").disabled = !products.length;
+    $("#process-btn").textContent = results ? "Procesar de nuevo" : "Procesar lote";
+  }
+  function setProgress(done, total) {
+    $("#bar-progress").hidden = false; $("#bar-fill").style.width = Math.round((done / Math.max(1, total)) * 100) + "%";
+  }
+
+  /* ============ Resultados ============ */
+  function clearResults() {
+    if (results) results.entries.forEach((e) => e.items.forEach((i) => URL.revokeObjectURL(i.url)));
+    results = null; $("#results").hidden = true; $("#res-groups").replaceChildren();
+    renderBar();
+  }
+  function invalidateResults() { markStale(); }
+  function markStale() { if (results && !results.stale) { results.stale = true; $("#stale").hidden = false; } }
+  const flatItems = () => results ? results.entries.flatMap((e) => e.items.map((i) => Object.assign(i, { title: e.name }))) : [];
+
+  function renderResults() {
+    const box = $("#res-groups"); box.replaceChildren();
+    const all = flatItems();
+    $("#res-count").textContent = plural(all.length, "imagen", "imágenes");
+    $("#stale").hidden = !results.stale;
+    $("#share-all-btn").hidden = !canShareFiles;
+    results.entries.forEach((e) => {
+      const g = el("div", "res-group"), h = el("h3", "ellipsis", e.name), grid = el("div", "res-grid");
+      e.items.forEach((it) => {
+        const b = el("button", "res-item"); b.type = "button"; b.setAttribute("aria-label", "Abrir " + e.name + " x" + it.copies);
+        const im = el("img"); im.src = it.thumb; im.alt = ""; im.loading = "lazy";
+        b.append(im, el("b", null, "x" + it.copies));
+        b.addEventListener("click", () => openViewer(all.indexOf(it)));
+        grid.append(b);
+      });
+      g.append(h, grid); box.append(g);
+    });
+    $("#results").hidden = false;
+  }
+
+  function saveBlob(blob, filename, url) {
+    const a = document.createElement("a"); a.href = url || URL.createObjectURL(blob); a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    if (!url) setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  $("#zip-btn").addEventListener("click", () => { if (results && results.zip) saveBlob(results.zip, "productos-procesados.zip"); });
+
+  async function shareItems(items) {
+    const files = items.map((i) => new File([i.blob], i.filename, { type: i.blob.type }));
+    try {
+      if (!navigator.canShare || !navigator.canShare({ files })) { toast("Tu navegador no puede compartir archivos. Usa Descargar."); return; }
+      await navigator.share({ files, title: "Fotos de producto" });
+    } catch (e) { if (e && e.name !== "AbortError") toast("No se pudo compartir."); }
+  }
+  $("#share-all-btn").addEventListener("click", () => shareItems(flatItems()));
+
+  /* ============ Visor ============ */
+  const viewer = $("#viewer"); let viewIndex = 0;
+  function openViewer(i) {
+    viewIndex = i; showViewer();
+    if (typeof viewer.showModal === "function") { if (!viewer.open) viewer.showModal(); } else viewer.setAttribute("open", "");
+  }
+  function showViewer() {
+    const all = flatItems(), it = all[viewIndex]; if (!it) return;
+    $("#viewer-img").src = it.url; $("#viewer-img").alt = it.title + " x" + it.copies;
+    $("#viewer-title").textContent = it.title + " · x" + it.copies + "  (" + (viewIndex + 1) + "/" + all.length + ")";
+    $("#viewer-prev").disabled = viewIndex === 0; $("#viewer-next").disabled = viewIndex === all.length - 1;
+    $("#viewer-share").hidden = !canShareFiles;
+  }
+  const stepViewer = (d) => { const n = flatItems().length; viewIndex = clamp(viewIndex + d, 0, n - 1); showViewer(); };
+  $("#viewer-prev").addEventListener("click", () => stepViewer(-1));
+  $("#viewer-next").addEventListener("click", () => stepViewer(1));
+  $("#viewer-close").addEventListener("click", () => viewer.close());
+  $("#viewer-dl").addEventListener("click", () => { const it = flatItems()[viewIndex]; if (it) saveBlob(it.blob, it.filename, it.url); });
+  $("#viewer-share").addEventListener("click", () => { const it = flatItems()[viewIndex]; if (it) shareItems([it]); });
+  viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
+  viewer.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") stepViewer(-1); if (e.key === "ArrowRight") stepViewer(1); });
+
+  /* ============ Procesar el lote ============ */
+  function safeBaseName(name) {
+    return name.replace(/\.[^.]+$/, "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "producto";
+  }
+
+  function setBusy(on) {
+    isProcessing = on;
+    $("#process-btn").hidden = on; $("#cancel-btn").hidden = !on;
+    $("#bar-progress").hidden = !on;
+    $("#file-input").disabled = on; $("#clear-btn").disabled = on || !products.length;
+    document.querySelectorAll(".col-side input, .col-side select, .col-side button").forEach((n) => { n.disabled = on ? true : n.disabled; });
+    if (!on) { syncDisabled(); }
+    renderList(); renderSelectAll(); renderVariantUI();
+  }
+  function syncDisabled() {
+    document.querySelectorAll(".col-side input, .col-side select, .col-side button").forEach((n) => { n.disabled = false; });
+    $("#clear-btn").disabled = !products.length;
+  }
+
+  async function processBatch() {
+    if (isProcessing || !products.length) return;
+    clearResults();
+    const o = Object.assign({}, settings), S = o.size, transparent = o.format === "png", ext = transparent ? "png" : "jpg";
+    const U = Math.round(S * (1 - 2 * o.margin / 100));
+    const total = jobCount(); let done = 0, failed = 0;
+    const entries = [];
+    cancelRequested = false; setBusy(true); setProgress(0, total);
+    products.forEach((p) => { p.state = "waiting"; p.error = ""; p.resultCount = 0; });
+
+    for (let pi = 0; pi < products.length && !cancelRequested; pi++) {
+      const p = products[pi], base = safeBaseName(p.name), folder = String(pi + 1).padStart(3, "0") + "-" + base;
+      const entry = { name: p.name, items: [] };
+      p.state = "processing"; updateRow(p);
+      $("#bar-title").textContent = "Procesando " + (pi + 1) + " de " + products.length;
+      $("#bar-sub").textContent = p.name;
+      let cut = null;
+      try {
+        await tick();
+        const bmp = await decodeBitmap(p.file);
+        try { cut = buildCutout(bmp, o, U); } finally { closeBitmap(bmp); }
+      } catch (e) {
+        p.state = "error"; p.error = errMsg(e); failed += p.copies.length; done += p.copies.length;
+        setProgress(done, total); updateRow(p); continue;
+      }
+      let pf = 0;
+      for (const copies of p.copies.slice()) {
+        if (cancelRequested) break;
         try {
-          for (const product of products) {
-            const copiesList = product.copies.slice();
-            product.state = "processing";
-            product.error = "";
-            product.compositions = [];
-            render();
-            let transparent;
-            try {
-              transparent = await removeWhiteBackground(product.file, settings.tolerance);
-            } catch (error) {
-              product.state = "error";
-              product.error = error instanceof Error ? error.message : "No se pudo quitar el fondo";
-              failedJobs += copiesList.length;
-              finishedJobs += copiesList.length;
-              progressBar.style.width = Math.round((finishedJobs / totalJobs) * 100) + "%";
-              render();
-              continue;
-            }
-
-            for (let index = 0; index < copiesList.length; index += 1) {
-              const copies = copiesList[index];
-              statusNode.textContent = "Procesando " + product.name + " · variante " + (index + 1) + "/" + copiesList.length + " (" + copies + " unidades)…";
-              try {
-                const blob = await makeComposition(
-                  transparent,
-                  copies,
-                  settings.size,
-                  settings.margin,
-                  settings.layout,
-                  settings.gap,
-                  settings.scale
-                );
-                product.compositions.push({ copies, blob });
-              } catch (error) {
-                failedJobs += 1;
-                product.error = error instanceof Error ? error.message : "Falló una composición";
-              }
-              finishedJobs += 1;
-              progressBar.style.width = Math.round((finishedJobs / totalJobs) * 100) + "%";
-              render();
-              await new Promise((resolve) => setTimeout(resolve, 0));
-            }
-            product.state = product.error ? "error" : "done";
-            render();
-          }
-
-          const completed = products.filter((product) => product.compositions.length > 0);
-          const outputCount = completed.reduce((sum, product) => sum + product.compositions.length, 0);
-          if (completed.length > 0) {
-            statusNode.textContent = "Preparando ZIP con " + outputCount + " JPG…";
-            const zip = await createZip(completed);
-            downloadBlob(zip, "productos-procesados.zip");
-          }
-          statusNode.textContent = failedJobs === 0
-            ? "Listo. Se descargó un ZIP con " + outputCount + " composiciones JPG."
-            : "Lote terminado: " + outputCount + " composición(es) lista(s), " + failedJobs + " variante(s) con error.";
-        } catch (error) {
-          statusNode.textContent = "No se pudo crear el archivo ZIP: " + (error instanceof Error ? error.message : "error inesperado");
-        } finally {
-          isProcessing = false;
-          render();
-        }
+          await tick();
+          const canvas = makeCanvas(S, S);
+          composeInto(canvas, cut, copies, o, transparent);
+          const blob = await canvasToBlob(canvas, transparent ? "image/png" : "image/jpeg", 0.92);
+          const thumb = thumbDataUrl(canvas, 240, transparent);
+          releaseCanvas(canvas);
+          entry.items.push({ copies, blob, thumb, url: URL.createObjectURL(blob), filename: base + "-x" + copies + "." + ext, zipName: folder + "/" + copies + "-unidades." + ext });
+        } catch (e) { pf++; failed++; p.error = errMsg(e); }
+        done++; setProgress(done, total);
       }
+      releaseCanvas(cut.canvas);
+      p.resultCount = entry.items.length;
+      p.state = entry.items.length && !pf && entry.items.length === p.copies.length ? "done" : (entry.items.length ? "done" : "error");
+      if (!p.error && !entry.items.length) p.error = "Cancelado";
+      updateRow(p);
+      if (entry.items.length) entries.push(entry);
+    }
 
-      function loadImage(file) {
-        return new Promise((resolve, reject) => {
-          const image = new Image();
-          const url = URL.createObjectURL(file);
-          image.onload = () => {
-            URL.revokeObjectURL(url);
-            resolve(image);
-          };
-          image.onerror = () => {
-            URL.revokeObjectURL(url);
-            reject(new Error("No se pudo leer la imagen"));
-          };
-          image.src = url;
-        });
+    const count = entries.reduce((s, e) => s + e.items.length, 0);
+    if (count) {
+      $("#bar-title").textContent = "Preparando ZIP…"; $("#bar-sub").textContent = plural(count, "imagen", "imágenes");
+      await tick();
+      try {
+        const zip = await buildZip(entries.flatMap((e) => e.items.map((i) => ({ name: i.zipName, blob: i.blob }))));
+        results = { entries, zip, ext, stale: false };
+      } catch (e) {
+        results = { entries, zip: null, ext, stale: false }; toast("No se pudo crear el ZIP: " + errMsg(e));
       }
+    }
+    const wasCancelled = cancelRequested;
+    setBusy(false); renderBar();
+    if (results) {
+      renderResults();
+      $("#results").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    }
+    toast(wasCancelled ? "Cancelado. " + plural(count, "imagen lista", "imágenes listas") + "."
+      : failed ? "Listo con errores: " + plural(count, "imagen", "imágenes") + ", " + plural(failed, "fallo", "fallos") + "."
+      : "Listo: " + plural(count, "imagen creada", "imágenes creadas") + ".");
+  }
+  $("#process-btn").addEventListener("click", processBatch);
+  $("#cancel-btn").addEventListener("click", () => { cancelRequested = true; $("#bar-sub").textContent = "Cancelando…"; });
 
-      async function removeWhiteBackground(file, tolerance) {
-        const image = await loadImage(file);
-        const maxSide = 4000;
-        const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
-        const width = Math.max(1, Math.round(image.naturalWidth * scale));
-        const height = Math.max(1, Math.round(image.naturalHeight * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        if (!context) throw new Error("El navegador no pudo preparar el lienzo");
-        context.drawImage(image, 0, 0, width, height);
+  /* ============ ZIP (sin compresión, con CRC32 por tabla) ============ */
+  const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(bytes) { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
 
-        const imageData = context.getImageData(0, 0, width, height);
-        const pixels = imageData.data;
-        const total = width * height;
-        const visited = new Uint8Array(total);
-        const queue = new Uint32Array(total);
-        let head = 0;
-        let tail = 0;
-        const thresholdSquared = tolerance * tolerance * 3;
+  async function buildZip(files) {
+    const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+    const dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    for (const f of files) {
+      const name = enc.encode(f.name), data = new Uint8Array(await f.blob.arrayBuffer()), crc = crc32(data);
+      const local = new Uint8Array(30 + name.length), lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true);
+      lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true); lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true);
+      local.set(name, 30); parts.push(local, data);
+      const cen = new Uint8Array(46 + name.length), cv = new DataView(cen.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true); cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
+      cen.set(name, 46); central.push(cen);
+      offset += local.length + data.length;
+      if (files.length > 8) await tick();
+    }
+    const size = central.reduce((s, c) => s + c.length, 0), end = new Uint8Array(22), ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, size, true); ev.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, end], { type: "application/zip" });
+  }
 
-        function addIfWhite(index) {
-          if (visited[index]) return;
-          const offset = index * 4;
-          const dr = 255 - pixels[offset];
-          const dg = 255 - pixels[offset + 1];
-          const db = 255 - pixels[offset + 2];
-          if ((dr * dr + dg * dg + db * db) <= thresholdSquared) {
-            visited[index] = 1;
-            queue[tail++] = index;
-          }
-        }
+  /* ============ Toast, render general y eventos de entrada ============ */
+  let toastTimer = 0;
+  function toast(msg) {
+    if (!msg) return;
+    const t = $("#toast"); t.textContent = msg; t.hidden = false; void t.offsetWidth; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove("show"); setTimeout(() => { t.hidden = true; }, 220); }, 4200);
+  }
 
-        for (let x = 0; x < width; x += 1) {
-          addIfWhite(x);
-          addIfWhite((height - 1) * width + x);
-        }
-        for (let y = 1; y < height - 1; y += 1) {
-          addIfWhite(y * width);
-          addIfWhite(y * width + width - 1);
-        }
+  function renderAll() {
+    $("#count").textContent = products.length ? "· " + products.length : "";
+    $("#clear-btn").disabled = isProcessing || !products.length;
+    renderList(); renderSelectAll(); renderVariantUI(); renderBar(); renderPreviewChips();
+  }
 
-        while (head < tail) {
-          const index = queue[head++];
-          const x = index % width;
-          if (x > 0) addIfWhite(index - 1);
-          if (x + 1 < width) addIfWhite(index + 1);
-          if (index >= width) addIfWhite(index - width);
-          if (index + width < total) addIfWhite(index + width);
-        }
+  const fileInput = $("#file-input"), drop = $("#drop");
+  fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+  ["dragenter", "dragover"].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => { if (!drop.contains(e.target)) { e.preventDefault(); addFiles(e.dataTransfer && e.dataTransfer.files); } });
+  document.addEventListener("paste", (e) => { const f = e.clipboardData && e.clipboardData.files; if (f && f.length) addFiles(f); });
 
-        for (let index = 0; index < total; index += 1) {
-          if (visited[index]) pixels[index * 4 + 3] = 0;
-        }
-        context.putImageData(imageData, 0, 0);
-        return canvasToBlob(canvas, "image/png");
-      }
-
-      async function makeComposition(productBlob, copies, size, marginPercent, layout, gapPercent, scalePercent) {
-        const image = await loadImage(productBlob);
-        const sourceCanvas = document.createElement("canvas");
-        sourceCanvas.width = image.naturalWidth;
-        sourceCanvas.height = image.naturalHeight;
-        const sourceContext = sourceCanvas.getContext("2d", { willReadFrequently: true });
-        if (!sourceContext) throw new Error("El navegador no pudo preparar el recorte");
-        sourceContext.drawImage(image, 0, 0);
-        const sourcePixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height).data;
-        let left = sourceCanvas.width;
-        let top = sourceCanvas.height;
-        let right = -1;
-        let bottom = -1;
-        for (let y = 0; y < sourceCanvas.height; y += 1) {
-          for (let x = 0; x < sourceCanvas.width; x += 1) {
-            if (sourcePixels[(y * sourceCanvas.width + x) * 4 + 3] > 0) {
-              left = Math.min(left, x);
-              top = Math.min(top, y);
-              right = Math.max(right, x);
-              bottom = Math.max(bottom, y);
-            }
-          }
-        }
-        if (right < left || bottom < top) throw new Error("No se encontró producto visible en la imagen");
-        const cropWidth = right - left + 1;
-        const cropHeight = bottom - top + 1;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("El navegador no pudo crear la composición");
-        context.fillStyle = "#ffffff";
-        context.fillRect(0, 0, size, size);
-
-        const margin = size * (marginPercent / 100);
-        const usable = size - margin * 2;
-        const rowCounts = getRowCounts(copies, layout);
-        const columns = Math.max(...rowCounts);
-        const baseCell = usable / Math.max(columns, rowCounts.length);
-        const gap = baseCell * (gapPercent / 100);
-        const cellWidth = (usable - gap * (columns - 1)) / columns;
-        const cellHeight = (usable - gap * (rowCounts.length - 1)) / rowCounts.length;
-
-        rowCounts.forEach((itemsInRow, row) => {
-          const rowWidth = itemsInRow * cellWidth + (itemsInRow - 1) * gap;
-          let startX = margin + (usable - rowWidth) / 2;
-          if (layout === "staggered" && itemsInRow < columns) {
-            const offset = (row % 2 === 0 ? 1 : -1) * gap * 0.5;
-            if (startX + offset >= margin && startX + offset + rowWidth <= size - margin) {
-              startX += offset;
-            }
-          }
-          const cellY = margin + row * (cellHeight + gap);
-          for (let column = 0; column < itemsInRow; column += 1) {
-            const cellX = startX + column * (cellWidth + gap);
-            const fit = Math.min(cellWidth / cropWidth, cellHeight / cropHeight);
-            const scale = fit * (scalePercent / 100);
-            const drawWidth = cropWidth * scale;
-            const drawHeight = cropHeight * scale;
-            context.drawImage(
-              image,
-              left,
-              top,
-              cropWidth,
-              cropHeight,
-              cellX + (cellWidth - drawWidth) / 2,
-              cellY + (cellHeight - drawHeight) / 2,
-              drawWidth,
-              drawHeight
-            );
-          }
-        });
-
-        return canvasToBlob(canvas, "image/jpeg", 0.92);
-      }
-
-      function getRowCounts(copies, layout) {
-        if (layout === "pyramid") {
-          const rowCount = Math.max(1, Math.floor((Math.sqrt(8 * copies + 1) - 1) / 2));
-          const rows = Array.from({ length: rowCount }, (_, index) => index + 1);
-          rows[rows.length - 1] += copies - (rowCount * (rowCount + 1)) / 2;
-          return rows;
-        }
-
-        const columns = Math.ceil(Math.sqrt(copies));
-        const rows = Math.ceil(copies / columns);
-        return Array.from({ length: rows }, (_, index) => Math.min(columns, copies - index * columns));
-      }
-
-      function canvasToBlob(canvas, type, quality) {
-        return new Promise((resolve, reject) => {
-          canvas.toBlob((blob) => {
-            if (blob) resolve(blob);
-            else reject(new Error("No se pudo crear la imagen"));
-          }, type, quality);
-        });
-      }
-
-      function safeBaseName(name) {
-        const withoutExtension = name.replace(/\.[^.]+$/, "");
-        return withoutExtension
-          .normalize("NFKD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/[^a-zA-Z0-9_-]+/g, "-")
-          .replace(/^-+|-+$/g, "")
-          .slice(0, 80) || "producto";
-      }
-
-      async function createZip(doneProducts) {
-        const files = [];
-        doneProducts.forEach((product, index) => {
-          const base = safeBaseName(product.name);
-          const folder = String(index + 1).padStart(3, "0") + "-" + base;
-          product.compositions.forEach(({ copies, blob }) => {
-            files.push({ name: folder + "/" + copies + "-unidades.jpg", blob });
-          });
-        });
-        return buildZip(files);
-      }
-
-      async function buildZip(files) {
-        const encoder = new TextEncoder();
-        const localParts = [];
-        const centralParts = [];
-        let offset = 0;
-        const now = new Date();
-        const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
-        const dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-
-        for (const file of files) {
-          const name = encoder.encode(file.name);
-          const data = new Uint8Array(await file.blob.arrayBuffer());
-          const crc = crc32(data);
-          const local = new Uint8Array(30 + name.length);
-          const lv = new DataView(local.buffer);
-          lv.setUint32(0, 0x04034b50, true);
-          lv.setUint16(4, 20, true);
-          lv.setUint16(6, 0x0800, true);
-          lv.setUint16(8, 0, true);
-          lv.setUint16(10, dosTime, true);
-          lv.setUint16(12, dosDate, true);
-          lv.setUint32(14, crc, true);
-          lv.setUint32(18, data.length, true);
-          lv.setUint32(22, data.length, true);
-          lv.setUint16(26, name.length, true);
-          local.set(name, 30);
-          localParts.push(local, data);
-
-          const central = new Uint8Array(46 + name.length);
-          const cv = new DataView(central.buffer);
-          cv.setUint32(0, 0x02014b50, true);
-          cv.setUint16(4, 20, true);
-          cv.setUint16(6, 20, true);
-          cv.setUint16(8, 0x0800, true);
-          cv.setUint16(10, 0, true);
-          cv.setUint16(12, dosTime, true);
-          cv.setUint16(14, dosDate, true);
-          cv.setUint32(16, crc, true);
-          cv.setUint32(20, data.length, true);
-          cv.setUint32(24, data.length, true);
-          cv.setUint16(28, name.length, true);
-          cv.setUint32(42, offset, true);
-          central.set(name, 46);
-          centralParts.push(central);
-          offset += local.length + data.length;
-        }
-
-        const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
-        const end = new Uint8Array(22);
-        const ev = new DataView(end.buffer);
-        ev.setUint32(0, 0x06054b50, true);
-        ev.setUint16(8, files.length, true);
-        ev.setUint16(10, files.length, true);
-        ev.setUint32(12, centralSize, true);
-        ev.setUint32(16, offset, true);
-        return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
-      }
-
-      function crc32(bytes) {
-        let crc = 0xffffffff;
-        for (let index = 0; index < bytes.length; index += 1) {
-          crc ^= bytes[index];
-          for (let bit = 0; bit < 8; bit += 1) {
-            crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
-          }
-        }
-        return (crc ^ 0xffffffff) >>> 0;
-      }
-
-      function downloadBlob(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
-      }
-    })();
-  </script>
+  if (window.matchMedia("(pointer: coarse)").matches) $("#drop-hint").textContent = "Toca para elegir de tu galería o cámara · JPG, PNG o WebP";
+  syncControls(); renderAll(); schedulePreview(false);
+})();
+</script>
 </body>
 </html>
